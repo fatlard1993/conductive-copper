@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -40,7 +41,7 @@ public final class SignalsCarry implements FabricClientGameTest {
 
 			server.runOnServer(s -> {
 				ServerLevel level = s.overworld();
-				for (int x = -1; x <= 26; x++) for (int z = -1; z <= 20; z++) {
+				for (int x = -1; x <= 26; x++) for (int z = -1; z <= 26; z++) {
 					level.setBlockAndUpdate(origin.offset(x, -1, z), Blocks.STONE.defaultBlockState());
 					for (int y = 0; y <= 2; y++) level.setBlockAndUpdate(origin.offset(x, y, z), Blocks.AIR.defaultBlockState());
 				}
@@ -187,6 +188,65 @@ public final class SignalsCarry implements FabricClientGameTest {
 			server.runOnServer(s -> toggle(s.overworld(), e));
 			context.waitTicks(SETTLE);
 			check(!lit(server, e.east(3)), "the bulb did not turn off on the second pull");
+
+			// Powered rail laid on a copper line and at its end: the lever lights both.
+			BlockPos t = origin.south(16);
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				level.setBlockAndUpdate(t, lever(false));
+				line(level, t.east(), 3, COPPER);
+				level.setBlockAndUpdate(t.east(2).above(), Blocks.POWERED_RAIL.defaultBlockState());
+				level.setBlockAndUpdate(t.east(4), Blocks.POWERED_RAIL.defaultBlockState());
+			});
+			context.waitTicks(SETTLE);
+			server.runOnServer(s -> toggle(s.overworld(), t));
+			context.waitTicks(SETTLE);
+			boolean onTop = powered(server, t.east(2).above()), atEnd = powered(server, t.east(4));
+			check(onTop && atEnd, "a lever down copper powered the rail on it: " + onTop + ", at its end: " + atEnd);
+			server.runOnServer(s -> toggle(s.overworld(), t));
+			context.waitTicks(SETTLE);
+			onTop = powered(server, t.east(2).above());
+			atEnd = powered(server, t.east(4));
+			check(!onTop && !atEnd, "turning the lever off left the rail on the copper powered: " + onTop + ", at its end: " + atEnd);
+
+			// A torch under a block of copper powers the rail on it, as under any block, and down the line.
+			BlockPos u = origin.south(18);
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				line(level, u.above(), 3, COPPER);
+				level.setBlockAndUpdate(u.above(2), Blocks.POWERED_RAIL.defaultBlockState());
+				level.setBlockAndUpdate(u.above(2).east(2), Blocks.POWERED_RAIL.defaultBlockState());
+				level.setBlockAndUpdate(u, Blocks.REDSTONE_TORCH.defaultBlockState());
+			});
+			context.waitTicks(SETTLE);
+			boolean over = powered(server, u.above(2)), along = powered(server, u.above(2).east(2));
+			check(over && along, "a torch under copper powered the rail over it: " + over + ", down the line: " + along);
+
+			// A torch standing on copper stays lit and does not power the copper it stands on.
+			BlockPos o = origin.south(20);
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				line(level, o, 2, COPPER);
+				level.setBlockAndUpdate(o.east(2), Blocks.REDSTONE_LAMP.defaultBlockState());
+				level.setBlockAndUpdate(o.above(), Blocks.REDSTONE_TORCH.defaultBlockState());
+			});
+			for (int tick = 0; tick < 30; tick++) {
+				context.waitTick();
+				check(lit(server, o.above()), "a torch standing on copper went out " + tick + " ticks after it was placed");
+			}
+			check(!lit(server, o.east(2)), "a torch standing on copper powered the copper it stands on");
+
+			// A repeater pointing into copper powers it.
+			BlockPos v = origin.south(22);
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				level.setBlockAndUpdate(v.east(), Blocks.REPEATER.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST));
+				line(level, v.east(2), 2, COPPER);
+				level.setBlockAndUpdate(v.east(4), Blocks.REDSTONE_LAMP.defaultBlockState());
+				level.setBlockAndUpdate(v, Blocks.REDSTONE_BLOCK.defaultBlockState());
+			});
+			context.waitTicks(SETTLE);
+			check(lit(server, v.east(4)), "a repeater pointing into copper did not light the lamp past it");
 		}
 		context.waitTicks(10);
 	}
@@ -207,6 +267,10 @@ public final class SignalsCarry implements FabricClientGameTest {
 
 	private static boolean lit(TestServerContext server, BlockPos pos) {
 		return server.computeOnServer(s -> s.overworld().getBlockState(pos).getValue(BlockStateProperties.LIT));
+	}
+
+	private static boolean powered(TestServerContext server, BlockPos pos) {
+		return server.computeOnServer(s -> s.overworld().getBlockState(pos).getValue(BlockStateProperties.POWERED));
 	}
 
 	private static int power(TestServerContext server, BlockPos pos) {

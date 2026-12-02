@@ -38,7 +38,8 @@ public class CopperPowerEmissionMixin {
         try {
             ConductiveCopper.IS_CHECKING_COPPER_POWER.set(true);
 
-            int power = ConductiveCopper.getSignalThroughCopper(worldInstance, pos, direction);
+            // The game's direction points from the asking block to this one; the walk wants the side the asker is on.
+            int power = ConductiveCopper.getSignalThroughCopper(worldInstance, pos, direction.getOpposite());
             return power > 0 ? power : original;
         } finally {
             ConductiveCopper.IS_CHECKING_COPPER_POWER.set(false);
