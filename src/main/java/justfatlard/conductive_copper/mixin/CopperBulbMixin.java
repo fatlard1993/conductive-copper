@@ -41,6 +41,9 @@ public class CopperBulbMixin {
             return;
         }
 
+        // The bulb answers neighborChanged itself, so the wake every other conductor gets is given here.
+        justfatlard.conductive_copper.NetworkWake.wake(world, pos);
+
         Set<BlockPos> updating = IS_UPDATING.get();
         if (updating.contains(pos)) {
             return;

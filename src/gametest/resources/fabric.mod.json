@@ -9,7 +9,8 @@
 	"entrypoints": {
 		"fabric-client-gametest": [
 			"justfatlard.conductive_copper.gametest.SmokeTest",
-			"justfatlard.conductive_copper.gametest.SignalsCarry"
+			"justfatlard.conductive_copper.gametest.SignalsCarry",
+			"justfatlard.conductive_copper.gametest.NetworkChanges"
 		]
 	},
 	"depends": {
