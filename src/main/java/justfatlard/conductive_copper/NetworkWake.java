@@ -80,7 +80,7 @@ public final class NetworkWake {
                     // that do not listen are passed over only below: the order the rest are told
                     // in follows this set's iteration, which hangs on everything in it.
                     neighborsToUpdate.add(neighborPos);
-                    powered |= QuietNetworks.isSource(neighborState);
+                    powered |= QuietNetworks.feeds(world, neighborPos, neighborState);
                 }
             }
         }

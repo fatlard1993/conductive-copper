@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -19,7 +20,8 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 /**
  * A copper network answering at once to a change in itself or in what touches it, with nothing
  * else nudging it: a block of copper mined out of a line, placed to join two, scraped or
- * weathered; and a source touching only a copper bulb in the line.
+ * weathered; a block a lever powers beside the copper; and a source touching only a copper bulb
+ * in the line.
  *
  * <p>Every lane runs and the failures are reported together. Full level only.
  */
@@ -98,6 +100,25 @@ public final class NetworkChanges implements FabricClientGameTest {
 			int scraped = power(server, weather.east(4));
 			if (scraped != 15) failures.add("wire after scraping the block back read " + scraped + ", not 15");
 
+			// A block a lever powers, beside the copper, powers the line as it would dust.
+			BlockPos stone = origin.south(6);
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				level.setBlockAndUpdate(stone.east(), Blocks.STONE.defaultBlockState());
+				level.setBlockAndUpdate(stone, Blocks.LEVER.defaultBlockState()
+					.setValue(BlockStateProperties.ATTACH_FACE, AttachFace.WALL)
+					.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST));
+				line(level, stone.east(2), 2, COPPER);
+				level.setBlockAndUpdate(stone.east(4), Blocks.REDSTONE_LAMP.defaultBlockState());
+			});
+			context.waitTicks(SETTLE);
+			server.runOnServer(s -> pull(s.overworld(), stone));
+			context.waitTicks(SETTLE);
+			if (!lit(server, stone.east(4))) failures.add("a block a lever powers did not power the copper beside it");
+			server.runOnServer(s -> pull(s.overworld(), stone));
+			context.waitTicks(SETTLE);
+			if (lit(server, stone.east(4))) failures.add("turning the lever off left the lamp past the powered block lit");
+
 			// A lever touching only a copper bulb in the line powers the rest of it.
 			BlockPos bulb = origin.south(8);
 			server.runOnServer(s -> {
@@ -116,6 +137,24 @@ public final class NetworkChanges implements FabricClientGameTest {
 			context.waitTicks(SETTLE);
 			if (lit(server, bulb.east(4))) failures.add("turning off the lever at the bulb left the line's lamp lit");
 
+			// Dust the copper lights, lying on a block beside the copper, does not keep the line lit
+			// once its source is gone.
+			BlockPos loop = origin.south(10);
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				line(level, loop.east(), 2, COPPER);
+				level.setBlockAndUpdate(loop.east(2).above(), COPPER.defaultBlockState());
+				level.setBlockAndUpdate(loop.east(3), Blocks.STONE.defaultBlockState());
+				level.setBlockAndUpdate(loop.east(3).above(), Blocks.REDSTONE_WIRE.defaultBlockState());
+				level.setBlockAndUpdate(loop.east().south(), Blocks.REDSTONE_LAMP.defaultBlockState());
+				level.setBlockAndUpdate(loop, Blocks.REDSTONE_BLOCK.defaultBlockState());
+			});
+			context.waitTicks(SETTLE);
+			int carried = power(server, loop.east(3).above());
+			if (carried == 0 || !lit(server, loop.east().south())) failures.add("the looped line did not light: dust read " + carried);
+			server.runOnServer(s -> s.overworld().setBlockAndUpdate(loop, Blocks.AIR.defaultBlockState()));
+			context.waitTicks(SETTLE);
+			if (lit(server, loop.east().south())) failures.add("dust lit by copper, on a block beside it, kept the line lit after its source was mined");
 		}
 		context.waitTicks(10);
 		if (!failures.isEmpty()) throw new AssertionError(String.join("; ", failures));

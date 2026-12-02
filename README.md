@@ -9,6 +9,7 @@ A Minecraft Fabric mod that makes copper and gold blocks conduct redstone signal
 - **Gold conducts too** - Never oxidizes, never loses signal: the lossless wire
 - **Oxidation-based resistance** - More oxidized copper = more signal loss
 - **Copper bulbs work naturally** - Toggle on rising edge, show powered state when receiving power
+- **Powered blocks feed it** - A block a lever, button or repeater powers passes that on to copper beside it, as it would to dust
 - **Optimal path finding** - Signals take the lowest-resistance route through copper networks
 
 ## Learning It

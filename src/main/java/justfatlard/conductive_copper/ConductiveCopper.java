@@ -365,6 +365,9 @@ public class ConductiveCopper implements ModInitializer {
                         int weakPower = neighborState.getSignal(world, neighborPos, dir);
                         int strongPower = neighborState.getDirectSignal(world, neighborPos, dir);
                         power = Math.max(weakPower, strongPower);
+                        if (neighborState.isRedstoneConductor(world, neighborPos)) {
+                            power = Math.max(power, world.getDirectSignalTo(neighborPos));
+                        }
                     }
 
                     if (power > 0) {
@@ -437,6 +440,9 @@ public class ConductiveCopper implements ModInitializer {
                 } else {
                     int srcPower = adjacentState.getSignal(world, adjacentPos, dir);
                     srcPower = Math.max(srcPower, adjacentState.getDirectSignal(world, adjacentPos, dir));
+                    if (adjacentState.isRedstoneConductor(world, adjacentPos)) {
+                        srcPower = Math.max(srcPower, world.getDirectSignalTo(adjacentPos));
+                    }
                     maxPower = Math.max(maxPower, srcPower);
 
                     if (maxPower >= 15) {
