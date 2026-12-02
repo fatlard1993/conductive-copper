@@ -119,8 +119,7 @@ public final class SignalsCarry implements FabricClientGameTest {
 				check(!lit(server, c.east(6)), "a block beside a quiet line lit its lamp");
 			}
 
-			// A powered line joined to a quiet one by a new block of copper: the next update on the
-			// quiet side carries the signal through to its lamp.
+			// A powered line joined to a quiet one by a new block of copper carries the signal through to its lamp.
 			BlockPos d = origin.south(8);
 			server.runOnServer(s -> {
 				ServerLevel level = s.overworld();
@@ -139,7 +138,7 @@ public final class SignalsCarry implements FabricClientGameTest {
 			context.waitTicks(SETTLE);
 			check(lit(server, d.east(7)), "joining the lines did not carry the signal to the lamp");
 
-			// A line cut by mining a block of copper: the next update on the cut-off side puts the lamp out.
+			// A line cut by mining a block of copper puts the lamp out.
 			BlockPos r = origin.south(10);
 			server.runOnServer(s -> {
 				ServerLevel level = s.overworld();
