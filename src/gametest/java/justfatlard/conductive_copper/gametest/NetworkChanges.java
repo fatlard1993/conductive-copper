@@ -45,7 +45,7 @@ public final class NetworkChanges implements FabricClientGameTest {
 
 			server.runOnServer(s -> {
 				ServerLevel level = s.overworld();
-				for (int x = -1; x <= 12; x++) for (int z = -1; z <= 12; z++) {
+				for (int x = -1; x <= 12; x++) for (int z = -1; z <= 20; z++) {
 					level.setBlockAndUpdate(origin.offset(x, -1, z), Blocks.STONE.defaultBlockState());
 					for (int y = 0; y <= 2; y++) level.setBlockAndUpdate(origin.offset(x, y, z), Blocks.AIR.defaultBlockState());
 				}
@@ -155,6 +155,69 @@ public final class NetworkChanges implements FabricClientGameTest {
 			server.runOnServer(s -> s.overworld().setBlockAndUpdate(loop, Blocks.AIR.defaultBlockState()));
 			context.waitTicks(SETTLE);
 			if (lit(server, loop.east().south())) failures.add("dust lit by copper, on a block beside it, kept the line lit after its source was mined");
+
+			// A sticky piston pushing a block of copper into the gap between a powered line and a
+			// quiet one lights the lamp, and pulling it back out puts it out.
+			BlockPos gap = origin.south(12);
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				level.setBlockAndUpdate(gap.east(), COPPER.defaultBlockState());
+				level.setBlockAndUpdate(gap.east(3), COPPER.defaultBlockState());
+				level.setBlockAndUpdate(gap.east(4), Blocks.REDSTONE_LAMP.defaultBlockState());
+				level.setBlockAndUpdate(gap.east(2).south(), COPPER.defaultBlockState());
+				level.setBlockAndUpdate(gap.east(2).south(2), Blocks.STICKY_PISTON.defaultBlockState()
+					.setValue(BlockStateProperties.FACING, Direction.NORTH));
+				level.setBlockAndUpdate(gap, Blocks.REDSTONE_BLOCK.defaultBlockState());
+			});
+			context.waitTicks(SETTLE);
+			if (lit(server, gap.east(4))) failures.add("a lamp lit before the piston pushed copper into the gap");
+			server.runOnServer(s -> s.overworld().setBlockAndUpdate(gap.east(2).south(3), Blocks.REDSTONE_BLOCK.defaultBlockState()));
+			context.waitTicks(SETTLE);
+			if (!COPPER.equals(server.computeOnServer(s -> s.overworld().getBlockState(gap.east(2)).getBlock()))) {
+				failures.add("the piston did not push the copper into the gap");
+			} else if (!lit(server, gap.east(4))) {
+				failures.add("copper pushed into the gap by a piston did not light the lamp");
+			}
+			server.runOnServer(s -> s.overworld().setBlockAndUpdate(gap.east(2).south(3), Blocks.AIR.defaultBlockState()));
+			context.waitTicks(SETTLE);
+			if (lit(server, gap.east(4))) failures.add("copper pulled out of the gap by a sticky piston left the lamp lit");
+
+			// A piston beside a copper line pushes when the line is powered and draws back when it is not.
+			BlockPos drive = origin.south(17);
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				line(level, drive.east(), 3, COPPER);
+				level.setBlockAndUpdate(drive.east(4), Blocks.PISTON.defaultBlockState()
+					.setValue(BlockStateProperties.FACING, Direction.UP));
+			});
+			context.waitTicks(SETTLE);
+			server.runOnServer(s -> s.overworld().setBlockAndUpdate(drive, Blocks.REDSTONE_BLOCK.defaultBlockState()));
+			context.waitTicks(SETTLE);
+			if (!extended(server, drive.east(4))) failures.add("a piston beside a powered copper line did not push");
+			server.runOnServer(s -> s.overworld().setBlockAndUpdate(drive, Blocks.AIR.defaultBlockState()));
+			context.waitTicks(SETTLE);
+			if (extended(server, drive.east(4))) failures.add("a piston beside a copper line stayed pushed after its source was mined");
+
+			// A piston the line powers, through a block of it at the piston's side, pushing another
+			// block of that line away cuts it: the lamp past the cut goes out. (A piston never takes
+			// power through its face, so the block it pushes is not what powers it.)
+			BlockPos shove = origin.south(19);
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				line(level, shove.east(), 3, COPPER);
+				level.setBlockAndUpdate(shove.east(4), Blocks.REDSTONE_LAMP.defaultBlockState());
+				level.setBlockAndUpdate(shove.east(1).north(), COPPER.defaultBlockState());
+				level.setBlockAndUpdate(shove.east(2).north(), Blocks.PISTON.defaultBlockState()
+					.setValue(BlockStateProperties.FACING, Direction.SOUTH));
+			});
+			context.waitTicks(SETTLE);
+			server.runOnServer(s -> s.overworld().setBlockAndUpdate(shove, Blocks.REDSTONE_BLOCK.defaultBlockState()));
+			context.waitTicks(SETTLE);
+			if (server.computeOnServer(s -> s.overworld().getBlockState(shove.east(2)).is(COPPER))) {
+				failures.add("the piston the line powers did not push its copper away");
+			} else if (lit(server, shove.east(4))) {
+				failures.add("a line cut by its own piston left the lamp past the cut lit");
+			}
 		}
 		context.waitTicks(10);
 		if (!failures.isEmpty()) throw new AssertionError(String.join("; ", failures));
@@ -170,6 +233,10 @@ public final class NetworkChanges implements FabricClientGameTest {
 
 	private static boolean lit(TestServerContext server, BlockPos pos) {
 		return server.computeOnServer(s -> s.overworld().getBlockState(pos).getValue(BlockStateProperties.LIT));
+	}
+
+	private static boolean extended(TestServerContext server, BlockPos pos) {
+		return server.computeOnServer(s -> s.overworld().getBlockState(pos).getValue(BlockStateProperties.EXTENDED));
 	}
 
 	private static int power(TestServerContext server, BlockPos pos) {
