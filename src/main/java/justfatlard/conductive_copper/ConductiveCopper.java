@@ -362,9 +362,8 @@ public class ConductiveCopper implements ModInitializer {
                     if (neighborState.getBlock() == Blocks.REDSTONE_WIRE) {
                         power = traceWireNetworkPower(world, neighborPos, tracedWires);
                     } else {
-                        Direction queryDir = dir.getOpposite();
-                        int weakPower = neighborState.getSignal(world, neighborPos, queryDir);
-                        int strongPower = neighborState.getDirectSignal(world, neighborPos, queryDir);
+                        int weakPower = neighborState.getSignal(world, neighborPos, dir);
+                        int strongPower = neighborState.getDirectSignal(world, neighborPos, dir);
                         power = Math.max(weakPower, strongPower);
                     }
 
@@ -436,8 +435,8 @@ public class ConductiveCopper implements ModInitializer {
                     visitedWires.add(adjacentPos);
                     wiresToCheck.add(adjacentPos);
                 } else {
-                    int srcPower = adjacentState.getSignal(world, adjacentPos, dir.getOpposite());
-                    srcPower = Math.max(srcPower, adjacentState.getDirectSignal(world, adjacentPos, dir.getOpposite()));
+                    int srcPower = adjacentState.getSignal(world, adjacentPos, dir);
+                    srcPower = Math.max(srcPower, adjacentState.getDirectSignal(world, adjacentPos, dir));
                     maxPower = Math.max(maxPower, srcPower);
 
                     if (maxPower >= 15) {
