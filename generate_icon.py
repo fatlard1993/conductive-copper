@@ -1,18 +1,31 @@
 #!/usr/bin/env python3
-"""Generate Conductive Copper's mod menu icon: a copper mast carrying a lever's signal up to a lamp.
+"""Generate Conductive Copper's mod menu icon: a lever's signal climbing a
+staircase of copper and gold to a lit redstone lamp, the copper bulbs on the
+way lit by it.
 
-The mod adds no blocks of its own; it makes vanilla copper and gold carry a redstone signal,
-and carrying it upward is the point, since dust cannot climb. So the icon is the mast from the
-mod's village-quests lesson: a lever at the foot, a column of cut copper, a lit lamp on top.
+The mod adds no blocks of its own; it makes vanilla copper (and gold) carry a
+redstone signal the way dust does, and upward, which dust cannot. So the icon
+is that circuit and nothing else, seen side-on: a lever thrown on the bottom
+copper block, and from it a line of copper rising step by step to the lamp at
+the top corner, a gold block in the middle of it and two copper bulbs, lit and
+showing their powered dot, so the signal is seen all the way along. No dust
+anywhere, which is the point. The sky is dusk so the lamp and the bulbs glow.
 
-Pure stdlib PNG reader and writer (zlib + struct) so it runs without Pillow, the same script
-generated art approach as the rest of the suite. Deterministic: re-running produces identical
-bytes.
+Every block is its vanilla texture at a whole two icon pixels to a texel, four
+blocks to a side; the lever is vanilla's model seen from the side, its handle
+tilted toward the line as the game tilts a thrown lever. A dark rim keeps the
+silhouette against the sky when the mod menu draws it at 32px.
+
+Pure stdlib PNG reader and writer (zlib + struct) so it runs without Pillow,
+the same script generated art approach as the rest of the suite.
+Deterministic: re-running produces identical bytes. Source pixels are read
+straight out of the vanilla Minecraft jar.
 
 Usage: python3 generate_icon.py [path/to/minecraft.jar]
 """
 
 import glob
+import math
 import os
 import struct
 import sys
@@ -22,12 +35,11 @@ import zlib
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "src/main/resources/assets/conductive_copper/icon.png")
 
-CLEAR = (0, 0, 0, 0)
 _JAR = None
 
 
 def minecraft_version():
-    """The version this mod targets, so the sprite is cut from the same jar the
+    """The version this mod targets, so the icon is cut from the same jar the
     mod is built against rather than whatever happens to be cached."""
     path = os.path.join(HERE, "gradle.properties")
     if not os.path.exists(path):
@@ -191,81 +203,65 @@ def write_png(path, pixels):
     print("wrote %s (%dx%d)" % (path, width, height))
 
 
-def scale(pixels, n):
-    """Nearest neighbour only: these are pixel textures, never smooth them."""
-    return [[px for px in row for _ in range(n)] for row in pixels for _ in range(n)]
+SIZE = 128
+K = 2  # icon pixels to a texel
+SKY = (0x30, 0x3C, 0x66, 0xFF)
+RIM = (0x16, 0x17, 0x1C, 0xFF)
+
+# The staircase, (column, row) from the top-left, four blocks to a side.
+STAIRS = [
+    (0, 3, "copper_block"),             # the lever stands on this one
+    (1, 3, "copper_bulb_lit_powered"),
+    (1, 2, "copper_block"),
+    (2, 2, "gold_block"),
+    (2, 1, "copper_bulb_lit_powered"),
+    (3, 1, "copper_block"),
+    (3, 0, "redstone_lamp_on"),
+]
+LEVER_ON = (0, 2)  # the cell above the bottom copper block
+LEVER_TILT = math.radians(45)  # the thrown handle leans toward the line
 
 
-def blank(size=16):
-    return [[CLEAR] * size for _ in range(size)]
-
-
-def stamp(sprite, art, left, top):
-    """Lay art onto the sprite at (left, top); transparent source pixels leave
-    the sprite alone."""
-    for y, row in enumerate(art):
-        for x, px in enumerate(row):
-            if px[3] and 0 <= top + y < len(sprite) and 0 <= left + x < len(sprite[0]):
-                sprite[top + y][left + x] = px
-    return sprite
-
-
-def crop(pixels, left, top, width, height):
-    return [row[left:left + width] for row in pixels[top:top + height]]
-
-
-
-def here(path):
-    """A texture this mod ships, read from the repo rather than the jar."""
-    with open(os.path.join(HERE, path), "rb") as f:
-        return decode_png(f.read())
-
-
-def sample(pixels, width, height):
-    """Nearest neighbour to any size, up or down. Pixel art is never smoothed."""
-    src_h, src_w = len(pixels), len(pixels[0])
-    return [[pixels[y * src_h // height][x * src_w // width] for x in range(width)]
-            for y in range(height)]
-
-
-def fill(colour, size=16):
-    return [[colour] * size for _ in range(size)]
-
-
-def put(sprite, x, y, colour):
-    if 0 <= y < len(sprite) and 0 <= x < len(sprite[0]):
-        sprite[y][x] = colour
-
-
-def rect(sprite, x0, y0, x1, y1, colour):
-    for y in range(y0, y1 + 1):
-        for x in range(x0, x1 + 1):
-            put(sprite, x, y, colour)
-
-
-SKY = (28, 30, 44, 255)
-HALO = (255, 214, 120, 255)
-COBBLE, STICK, LEVER_TIP = (120, 120, 120, 255), (130, 100, 60, 255), (180, 40, 30, 255)
-MAST_X = 12
+def lever_texel(tex, x, y):
+    """The lever seen from the side at texel (x, y) of its cell, or None.
+    Vanilla's model: a cobblestone base 8 by 3 and a 2 by 10 handle hinged at
+    (8, 1), the base in front."""
+    if 4 <= x < 12 and 0 <= y < 3:
+        return tex["cobblestone"][int(3 - y)][int(x)]
+    dx, dy = x - 8, y - 1
+    c, s = math.cos(LEVER_TILT), math.sin(LEVER_TILT)
+    lx, ly = dx * c - dy * s + 8, dx * s + dy * c + 1
+    if 7 <= lx < 9 and 1 <= ly < 11:
+        px = tex["lever"][int(17 - ly) if ly > 1 else 15][int(lx)]
+        return px if px[3] else None
+    return None
 
 
 def build_icon():
-    sprite = fill(SKY, 32)
-    lamp = sample(vanilla("block/redstone_lamp_on.png"), 8, 8)
-    copper = sample(vanilla("block/cut_copper.png"), 8, 8)
-    stamp(sprite, lamp, MAST_X, 2)
-    for i in range(3):
-        stamp(sprite, copper, MAST_X, 10 + i * 8)
-    for x, y in ((MAST_X - 1, 5), (MAST_X + 8, 5), (MAST_X + 3, 1), (MAST_X + 4, 1),
-                 (MAST_X - 2, 4), (MAST_X + 9, 4), (MAST_X - 2, 7), (MAST_X + 9, 7)):
-        put(sprite, x, y, HALO)
-    for y in range(26, 30):
-        put(sprite, MAST_X - 2, y, COBBLE)
-        put(sprite, MAST_X - 1, y, COBBLE)
-    for i in range(4):
-        put(sprite, MAST_X - 3 - i, 26 - i, STICK)
-    put(sprite, MAST_X - 7, 22, LEVER_TIP)
-    return scale(sprite, 4)
+    names = {n for _, _, n in STAIRS} | {"cobblestone", "lever"}
+    tex = {n: vanilla("block/%s.png" % n) for n in names}
+    cells = {(c, r): n for c, r, n in STAIRS}
+    px = [[SKY] * SIZE for _ in range(SIZE)]
+    solid = [[False] * SIZE for _ in range(SIZE)]
+    for sy in range(SIZE):
+        for sx in range(SIZE):
+            x, y = sx // K, (SIZE - 1 - sy) // K  # texel, y up from the bottom
+            cell = (x // 16, 3 - y // 16)
+            colour = None
+            if cell in cells:
+                colour = tex[cells[cell]][15 - y % 16][x % 16]
+            elif cell == LEVER_ON:
+                colour = lever_texel(tex, (sx + 0.5) / K % 16, ((SIZE - sy - 0.5) / K) % 16)
+            if colour and colour[3]:
+                px[sy][sx] = colour
+                solid[sy][sx] = True
+    out = [row[:] for row in px]
+    for y in range(SIZE):
+        for x in range(SIZE):
+            if not solid[y][x] and any(0 <= y + dy < SIZE and 0 <= x + dx < SIZE and solid[y + dy][x + dx]
+                                       for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1))):
+                out[y][x] = RIM
+    return out
 
 
 if __name__ == "__main__":
