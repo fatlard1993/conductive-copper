@@ -91,7 +91,10 @@ public final class NetworkWake {
         }
 
         for (BlockPos updatePos : neighborsToUpdate) {
-            if (ConductiveCopper.reactsToNeighbours(world.getBlockState(updatePos))) {
+            BlockState updateState = world.getBlockState(updatePos);
+            if (ConductiveCopper.isCopperBulb(updateState.getBlock())) {
+                CopperBulbs.answer(world, updatePos);
+            } else if (ConductiveCopper.reactsToNeighbours(updateState)) {
                 world.neighborChanged(updatePos, Blocks.COPPER_BLOCK.weathering().unaffected(), null);
             }
         }

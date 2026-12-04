@@ -104,7 +104,7 @@ public class ConductiveCopper implements ModInitializer {
     // Recursion guards, centralized here so the full defense system is visible in one place.
     // IS_PROPAGATING: prevents re-entrant copper network propagation (used by CopperBlockMixin)
     // IS_CHECKING_COPPER_POWER: prevents recursive getWeakRedstonePower calls (used by CopperPowerEmissionMixin)
-    // CopperBulbMixin maintains its own per-position IS_UPDATING guard (different pattern).
+    // CopperBulbs keeps its own per-position guard (different pattern).
     public static final ThreadLocal<Boolean> IS_PROPAGATING = ThreadLocal.withInitial(() -> false);
     public static final ThreadLocal<Boolean> IS_CHECKING_COPPER_POWER = ThreadLocal.withInitial(() -> false);
 
