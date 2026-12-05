@@ -56,9 +56,11 @@ public final class QuietNetworks {
             if (quiet == null || !quiet.contains(pos)) return false;
         }
 
+        BlockState here = world.getBlockState(pos);
         for (Direction dir : Direction.values()) {
+            if (!ConductiveCopper.isConductor(here, dir)) continue;
             BlockState neighbour = world.getBlockState(pos.relative(dir));
-            if (!ConductiveCopper.isConductor(neighbour) && feeds(world, pos.relative(dir), neighbour)) return false;
+            if (!ConductiveCopper.isConductor(neighbour, dir.getOpposite()) && feeds(world, pos.relative(dir), neighbour)) return false;
         }
         return true;
     }

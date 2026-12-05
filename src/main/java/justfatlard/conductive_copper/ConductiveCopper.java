@@ -18,6 +18,7 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.Queue;
@@ -189,6 +190,31 @@ public class ConductiveCopper implements ModInitializer {
     }
 
     /**
+     * Whether this block carries a signal across its face on the {@code face} side.
+     *
+     * <p>Every conductor is metal all the way through except a mixed slab, which is two materials
+     * stacked: its top face is all top half, its bottom face all bottom half, and each side is
+     * half of each. So copper under stone conducts down and sideways but not up - dust or a lever
+     * on the stone is on stone, not on copper.
+     */
+    public static boolean isConductor(BlockState state, Direction face) {
+        Block block = state.getBlock();
+        if (isConductor(block)) return true;
+        if (!MixedSlabIntegration.mightBeMixedSlab(block)) return false;
+
+        List<Block> halves = MixedSlabIntegration.halvesOf(state);
+        if (halves.size() != 2) return false;
+
+        boolean bottom = isConductor(halves.get(0));
+        boolean top = isConductor(halves.get(1));
+        return switch (face) {
+            case UP -> top;
+            case DOWN -> bottom;
+            default -> top || bottom;
+        };
+    }
+
+    /**
      * Whether telling this block a neighbour changed can do anything: its class, or one between it
      * and {@link BlockBehaviour}, answers {@code neighborChanged}. Stone, air, planks and the rest
      * of what surrounds copper inherit the empty default, and a network wakes only what listens.
@@ -325,11 +351,17 @@ public class ConductiveCopper implements ModInitializer {
                 continue;
             }
 
+            BlockState currentState = world.getBlockState(current);
+
             for (Direction dir : Direction.values()) {
+                // A face this block does not conduct across neither passes the signal on nor
+                // takes one in: the stone top of a copper-and-stone mixed slab.
+                if (!isConductor(currentState, dir)) continue;
+
                 BlockPos neighborPos = current.relative(dir);
                 BlockState neighborState = world.getBlockState(neighborPos);
 
-                if (isConductor(neighborState)) {
+                if (isConductor(neighborState, dir.getOpposite())) {
                     if (minResistance.size() >= MAX_NETWORK_SIZE) {
                         truncated = true;
                         continue;
@@ -430,7 +462,7 @@ public class ConductiveCopper implements ModInitializer {
 
                 BlockState adjacentState = world.getBlockState(adjacentPos);
 
-                if (isConductor(adjacentState)) {
+                if (isConductor(adjacentState, dir.getOpposite())) {
                     continue;
                 }
 

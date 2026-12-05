@@ -58,8 +58,11 @@ public final class NetworkWake {
             }
 
             BlockPos current = toVisit.poll();
+            BlockState currentState = world.getBlockState(current);
 
             for (Direction dir : Direction.values()) {
+                if (!ConductiveCopper.isConductor(currentState, dir)) continue;
+
                 BlockPos neighborPos = current.relative(dir);
 
                 if (visitedCopper.contains(neighborPos)) {
@@ -68,7 +71,7 @@ public final class NetworkWake {
 
                 BlockState neighborState = world.getBlockState(neighborPos);
 
-                if (ConductiveCopper.isConductor(neighborState)) {
+                if (ConductiveCopper.isConductor(neighborState, dir.getOpposite())) {
                     visitedCopper.add(neighborPos);
                     toVisit.add(neighborPos);
 

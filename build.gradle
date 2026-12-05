@@ -30,6 +30,29 @@ dependencies {
 	gametestImplementation "net.fabricmc.fabric-api:fabric-api:0.160.6+26.3"
 }
 
+// Mixed slabs, and the Pandorical they run on, for the tests only: copper built into a mixed slab
+// is reached by reflection, so nothing but the tests names it, and they need it there for real.
+// By the version each declares, so an old jar left in build/libs is never the one tested.
+dependencies {
+	def mixedSlabsProperties = file("../mixed-slabs/gradle.properties")
+	def pandoricalProperties = file("../pandorical/gradle.properties")
+	if (mixedSlabsProperties.exists() && pandoricalProperties.exists()) {
+		def versionOf = { File properties ->
+			new Properties().with { properties.withInputStream { load(it) }; getProperty("mod_version").trim() }
+		}
+		def mixedSlabsJar = file("../mixed-slabs/build/libs/mixed-slabs-justfatlard-${versionOf(mixedSlabsProperties)}.jar")
+		def pandoricalJar = file("../pandorical/build/libs/pandorical-${versionOf(pandoricalProperties)}.jar")
+		for (jar in [mixedSlabsJar, pandoricalJar]) {
+			if (!jar.exists()) {
+				throw new GradleException("${jar.name} is not built. Run `mc-build mixed-slabs` first -" +
+					" the tests build copper into mixed slabs.")
+			}
+		}
+		gametestCompileOnly files(mixedSlabsJar)
+		gametestRuntimeOnly files(mixedSlabsJar, pandoricalJar)
+	}
+}
+
 dependencies {
 	// Optional: block-tip integration, compile-only and never bundled. Resolved by the version
 	// block-tip declares rather than a version written down here, because Gradle never clears

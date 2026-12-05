@@ -30,7 +30,7 @@ public final class CopperBulbs {
     public static boolean answer(Level world, BlockPos pos) {
         boolean touchesCopper = false;
         for (Direction direction : Direction.values()) {
-            if (ConductiveCopper.isConductor(world.getBlockState(pos.relative(direction)))) {
+            if (ConductiveCopper.isConductor(world.getBlockState(pos.relative(direction)), direction.getOpposite())) {
                 touchesCopper = true;
                 break;
             }
