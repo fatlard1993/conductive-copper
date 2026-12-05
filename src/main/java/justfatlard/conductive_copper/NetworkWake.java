@@ -72,6 +72,8 @@ public final class NetworkWake {
                 BlockState neighborState = world.getBlockState(neighborPos);
 
                 if (ConductiveCopper.isConductor(neighborState, dir.getOpposite())) {
+                    if (!ConductiveCopper.touches(currentState, neighborState, dir)) continue;
+
                     visitedCopper.add(neighborPos);
                     toVisit.add(neighborPos);
 
