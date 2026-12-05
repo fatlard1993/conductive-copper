@@ -1,6 +1,7 @@
 package justfatlard.conductive_copper.gametest;
 
 import justfatlard.mixed_slabs.Main;
+import justfatlard.mixed_slabs.MixedSignal;
 import justfatlard.mixed_slabs.SlabPalette;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -17,7 +18,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 /**
  * Copper built into a mixed slab conducts across the faces the copper half touches, and not across
  * the face the other half covers: copper under stone carries a signal down and sideways, never up.
- * Water in a topper's gap is no different.
+ * Water in a topper's gap is no different, and a lever standing on the copper powers it.
  *
  * <p>Full level only, built in the sky over the spawn like the other lanes.
  */
@@ -93,6 +94,16 @@ public final class MixedSlabFaces implements FabricClientGameTest {
 			context.waitTicks(SETTLE);
 			check(lit(server, f.east(2)), "a redstone block beside a waterlogged copper-and-carpet slab did not power the copper");
 
+			// A lever standing on copper powers it, as it would the block it stood on. Held off the
+			// floor: the lever also powers the block under the slab, and copper reads that too.
+			BlockPos g = origin.east(4).south(6).above();
+			lane(server, g, copperUnder(Blocks.LEVER));
+			server.runOnServer(s -> MixedSignal.flip(s.overworld().getBlockState(g), s.overworld(), g, null));
+			context.waitTicks(SETTLE);
+			check(lit(server, g.east(2)), "a lever on a copper slab did not power the copper under it");
+			server.runOnServer(s -> MixedSignal.flip(s.overworld().getBlockState(g), s.overworld(), g, null));
+			context.waitTicks(SETTLE);
+			check(!lit(server, g.east(2)), "turning the lever on a copper slab off left the lamp lit");
 		}
 	}
 
