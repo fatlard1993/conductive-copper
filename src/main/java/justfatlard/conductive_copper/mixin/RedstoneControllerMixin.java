@@ -32,6 +32,7 @@ public class RedstoneControllerMixin {
 
         for (Direction direction : Direction.values()) {
             BlockPos adjacentPos = pos.relative(direction);
+            if (!ConductiveCopper.loaded(world, adjacentPos)) continue;
             BlockState adjacentState = world.getBlockState(adjacentPos);
 
             if (ConductiveCopper.isConductor(adjacentState, direction.getOpposite())) {

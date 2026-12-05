@@ -70,6 +70,13 @@ public final class NetworkWake {
                     continue;
                 }
 
+                // Past the edge of what is loaded the network is not seen, so it is not known
+                // quiet either; the chunk is never loaded to find out.
+                if (!ConductiveCopper.loaded(world, neighborPos)) {
+                    whole = false;
+                    continue;
+                }
+
                 BlockState neighborState = world.getBlockState(neighborPos);
 
                 if (ConductiveCopper.isConductor(neighborState, dir.getOpposite())) {

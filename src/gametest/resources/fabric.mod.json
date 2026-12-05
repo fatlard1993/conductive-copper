@@ -12,7 +12,8 @@
 			"justfatlard.conductive_copper.gametest.SignalsCarry",
 			"justfatlard.conductive_copper.gametest.NetworkChanges",
 			"justfatlard.conductive_copper.gametest.MixedSlabFaces",
-			"justfatlard.conductive_copper.gametest.ShapedCopper"
+			"justfatlard.conductive_copper.gametest.ShapedCopper",
+			"justfatlard.conductive_copper.gametest.LoadedEdge"
 		]
 	},
 	"depends": {
