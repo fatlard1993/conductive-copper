@@ -4,7 +4,7 @@ A Minecraft Fabric mod that makes copper and gold blocks conduct redstone signal
 
 ## Features
 
-- **All copper blocks conduct redstone** - Full blocks, cut, chiseled, grates, stairs, slabs, and bulbs
+- **Copper blocks conduct redstone** - Full blocks, cut, chiseled, grates, cut copper stairs and slabs, and bulbs; doors, trapdoors, bars, chains and lightning rods do not
 - **Both waxed and unwaxed copper** - Waxing doesn't insulate, it just prevents oxidation
 - **Gold conducts too** - Never oxidizes, never loses signal: the lossless wire
 - **Oxidation-based resistance** - More oxidized copper = more signal loss
@@ -42,7 +42,9 @@ Starting with a lever (power level 15):
 
 Mix different oxidation levels to control signal decay. The mod automatically finds the lowest-resistance path through your network, and gold and copper join freely.
 
-With [mixed-slabs](https://github.com/fatlard1993/mixed-slabs) installed, a cut copper slab built into a mixed slab still conducts. One copper half is enough; with two, the signal takes the cleaner one, so the block costs what its least oxidized half costs.
+Slabs and stairs conduct only through the faces their copper touches. A bottom slab carries a signal down and sideways but not up into the block above it, and a bottom slab beside a top slab does not connect at all; stairs join each other only where their copper meets.
+
+With [mixed-slabs](https://github.com/fatlard1993/mixed-slabs) installed, a cut copper slab built into a mixed slab still conducts. One copper half is enough; with two, the signal takes the cleaner one, so the block costs what its least oxidized half costs. Copper under stone carries a signal down and sideways, never up through the stone. A lever, button or pressure plate built onto a copper slab powers the copper under it.
 
 With [block-tip](https://github.com/fatlard1993/block-tip) installed, looking at any conductor shows the strength it is carrying right now, first, then what it costs a signal crossing it.
 
