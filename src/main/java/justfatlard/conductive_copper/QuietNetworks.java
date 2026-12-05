@@ -41,10 +41,14 @@ public final class QuietNetworks {
     /**
      * Whether this block, beside copper, can feed it: a source, or a solid block something powers
      * strongly. The second can come on with nothing appearing anywhere - a lever pulled on the
-     * block's far side - so it is looked for as it stands, not remembered.
+     * block's far side - so it is looked for as it stands, not remembered. A solid block whose far
+     * side is in a chunk that is not loaded cannot be read without loading it, so it counts as
+     * feeding: the network is then walked again rather than wrongly remembered quiet.
      */
     public static boolean feeds(Level world, BlockPos pos, BlockState state) {
-        return isSource(state) || (state.isRedstoneConductor(world, pos) && world.getDirectSignalTo(pos) > 0);
+        if (isSource(state)) return true;
+        if (!state.isRedstoneConductor(world, pos)) return false;
+        return !ConductiveCopper.loadedAround(world, pos) || world.getDirectSignalTo(pos) > 0;
     }
 
     /** Whether an update at this conductor can be let pass: its network is quiet and nothing beside it powers it. */
@@ -59,6 +63,7 @@ public final class QuietNetworks {
         BlockState here = world.getBlockState(pos);
         for (Direction dir : Direction.values()) {
             if (!ConductiveCopper.isConductor(here, dir)) continue;
+            if (!ConductiveCopper.loaded(world, pos.relative(dir))) return false;
             BlockState neighbour = world.getBlockState(pos.relative(dir));
             if (!ConductiveCopper.isConductor(neighbour, dir.getOpposite()) && feeds(world, pos.relative(dir), neighbour)) return false;
         }

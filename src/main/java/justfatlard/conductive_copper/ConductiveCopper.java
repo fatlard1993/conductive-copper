@@ -333,6 +333,21 @@ public class ConductiveCopper implements ModInitializer {
         }
     }
 
+    /**
+     * Whether a walk may read this block. A network running into a chunk that is not loaded stops
+     * at its edge: reading the block would load the chunk on the server thread, in the middle of a
+     * redstone update. What lies past it counts as not seen yet, and is read again once the chunk
+     * is there.
+     */
+    public static boolean loaded(Level world, BlockPos pos) {
+        return world.hasChunkAt(pos);
+    }
+
+    /** Whether this block and every block beside it can be read, as a strong-power read needs. */
+    public static boolean loadedAround(Level world, BlockPos pos) {
+        return world.hasChunksAt(pos.getX() - 1, pos.getZ() - 1, pos.getX() + 1, pos.getZ() + 1);
+    }
+
     public static boolean isCopperBulb(Block block) {
         return COPPER_BULBS.contains(block);
     }
@@ -414,6 +429,7 @@ public class ConductiveCopper implements ModInitializer {
         int maxSignal = 0;
         boolean truncated = false;
 
+        if (!loaded(world, copperPos)) return 0;
         BlockState startState = world.getBlockState(copperPos);
         int startResistance = getResistance(startState);
         toVisit.add(new CopperNode(copperPos, startResistance));
@@ -447,6 +463,7 @@ public class ConductiveCopper implements ModInitializer {
                 if (!isConductor(currentState, dir)) continue;
 
                 BlockPos neighborPos = current.relative(dir);
+                if (!loaded(world, neighborPos)) continue;
                 BlockState neighborState = world.getBlockState(neighborPos);
 
                 if (isConductor(neighborState, dir.getOpposite())) {
@@ -489,7 +506,7 @@ public class ConductiveCopper implements ModInitializer {
                         int weakPower = neighborState.getSignal(world, neighborPos, dir);
                         int strongPower = neighborState.getDirectSignal(world, neighborPos, dir);
                         power = Math.max(weakPower, strongPower);
-                        if (neighborState.isRedstoneConductor(world, neighborPos)) {
+                        if (neighborState.isRedstoneConductor(world, neighborPos) && loadedAround(world, neighborPos)) {
                             power = Math.max(power, world.getDirectSignalTo(neighborPos));
                         }
                     }
@@ -552,6 +569,10 @@ public class ConductiveCopper implements ModInitializer {
                     continue;
                 }
 
+                if (!loaded(world, adjacentPos)) {
+                    continue;
+                }
+
                 BlockState adjacentState = world.getBlockState(adjacentPos);
 
                 if (isConductor(adjacentState, dir.getOpposite())) {
@@ -564,7 +585,7 @@ public class ConductiveCopper implements ModInitializer {
                 } else {
                     int srcPower = adjacentState.getSignal(world, adjacentPos, dir);
                     srcPower = Math.max(srcPower, adjacentState.getDirectSignal(world, adjacentPos, dir));
-                    if (adjacentState.isRedstoneConductor(world, adjacentPos)) {
+                    if (adjacentState.isRedstoneConductor(world, adjacentPos) && loadedAround(world, adjacentPos)) {
                         srcPower = Math.max(srcPower, world.getDirectSignalTo(adjacentPos));
                     }
                     maxPower = Math.max(maxPower, srcPower);
