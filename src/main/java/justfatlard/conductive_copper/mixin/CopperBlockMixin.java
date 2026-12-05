@@ -13,13 +13,21 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** A conductor told a neighbour changed wakes its whole network. */
-@Mixin(BlockBehaviour.class)
+/**
+ * A conductor told a neighbour changed wakes its whole network.
+ *
+ * <p>On the state, where every block is told, rather than on {@code BlockBehaviour.neighborChanged},
+ * which a block that overrides it without calling up never reaches: a mixed slab does exactly
+ * that, so copper built into one never woke its line. A copper bulb wakes its own, in
+ * CopperBulbMixin, because it answers the update itself.
+ */
+@Mixin(BlockBehaviour.BlockStateBase.class)
 public class CopperBlockMixin {
 
-    @Inject(method = "neighborChanged", at = @At("HEAD"))
-    private void onNeighborUpdate(BlockState state, Level world, BlockPos pos, Block sourceBlock, Orientation wireOrientation, boolean notify, CallbackInfo ci) {
-        if (ConductiveCopper.isConductor(state)) {
+    @Inject(method = "handleNeighborChanged", at = @At("HEAD"))
+    private void onNeighborUpdate(Level world, BlockPos pos, Block sourceBlock, Orientation wireOrientation, boolean notify, CallbackInfo ci) {
+        BlockState state = (BlockState) (Object) this;
+        if (ConductiveCopper.isConductor(state) && !ConductiveCopper.isCopperBulb(state.getBlock())) {
             NetworkWake.wake(world, pos);
         }
     }
