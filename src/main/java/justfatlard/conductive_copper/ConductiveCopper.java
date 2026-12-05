@@ -279,6 +279,24 @@ public class ConductiveCopper implements ModInitializer {
     }
 
     /**
+     * What a switch riding on a copper half gives it: a lever, button or plate standing on copper
+     * powers it strongly, as it would the block it stood on. Asked of the mixed slab's own strong
+     * signal upward, which is the component's answer to the block beneath it; a torch powers the
+     * block above it instead and answers 0 here, as it should.
+     */
+    public static int ownSignal(Level world, BlockPos pos, BlockState state) {
+        if (!carriesSource(state)) return 0;
+        return state.getDirectSignal(world, pos, Direction.UP);
+    }
+
+    /** Whether this conductor has a redstone component riding on its copper. */
+    public static boolean carriesSource(BlockState state) {
+        return MixedSlabIntegration.mightBeMixedSlab(state.getBlock())
+            && (copperEighths(state) & LOWER) != 0
+            && state.isSignalSource();
+    }
+
+    /**
      * Whether telling this block a neighbour changed can do anything: its class, or one between it
      * and {@link BlockBehaviour}, answers {@code neighborChanged}. Stone, air, planks and the rest
      * of what surrounds copper inherit the empty default, and a network wakes only what listens.
@@ -416,6 +434,12 @@ public class ConductiveCopper implements ModInitializer {
             }
 
             BlockState currentState = world.getBlockState(current);
+
+            int own = ownSignal(world, current, currentState);
+            if (own > 0) {
+                maxSignal = Math.max(maxSignal, Math.max(0, own - currentResistance));
+                if (maxSignal >= 15) return maxSignal;
+            }
 
             for (Direction dir : Direction.values()) {
                 // A face this block does not conduct across neither passes the signal on nor
