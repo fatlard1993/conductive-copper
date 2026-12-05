@@ -34,7 +34,7 @@ public class RedstoneControllerMixin {
             BlockPos adjacentPos = pos.relative(direction);
             BlockState adjacentState = world.getBlockState(adjacentPos);
 
-            if (ConductiveCopper.isConductor(adjacentState)) {
+            if (ConductiveCopper.isConductor(adjacentState, direction.getOpposite())) {
                 int copperSignal = ConductiveCopper.getSignalThroughCopper(
                     world,
                     adjacentPos,
