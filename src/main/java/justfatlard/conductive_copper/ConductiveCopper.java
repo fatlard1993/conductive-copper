@@ -189,29 +189,93 @@ public class ConductiveCopper implements ModInitializer {
         return false;
     }
 
+    // Where a conductor's copper is, as eighths of its block: bit (x | y << 1 | z << 2), each axis
+    // 0 for the low half and 1 for the high. A full block is all eight; a bottom slab the four
+    // with y = 0; a stair its slab plus the eighths its step fills.
+    private static final int FULL = 0xFF;
+    private static final int LOWER = 0x33;
+    private static final int UPPER = 0xCC;
+
+    private static final Map<BlockState, Integer> SHAPED = new java.util.concurrent.ConcurrentHashMap<>();
+
     /**
-     * Whether this block carries a signal across its face on the {@code face} side.
+     * Which eighths of this block are copper, or 0 for a block that is not a conductor.
      *
-     * <p>Every conductor is metal all the way through except a mixed slab, which is two materials
-     * stacked: its top face is all top half, its bottom face all bottom half, and each side is
-     * half of each. So copper under stone conducts down and sideways but not up - dust or a lever
-     * on the stone is on stone, not on copper.
+     * <p>Read off the block's own collision shape rather than its properties, so a stair's corner
+     * shapes and anything else copper is cut into come out right without a case for each. A mixed
+     * slab is the exception: its shape is a full cube of two materials, so it is asked which of
+     * its halves are copper.
      */
-    public static boolean isConductor(BlockState state, Direction face) {
+    public static int copperEighths(BlockState state) {
         Block block = state.getBlock();
-        if (isConductor(block)) return true;
-        if (!MixedSlabIntegration.mightBeMixedSlab(block)) return false;
+        if (isConductor(block)) return SHAPED.computeIfAbsent(state, ConductiveCopper::eighthsOfShape);
+        if (!MixedSlabIntegration.mightBeMixedSlab(block)) return 0;
 
         List<Block> halves = MixedSlabIntegration.halvesOf(state);
-        if (halves.size() != 2) return false;
+        if (halves.size() != 2) return 0;
+        return (isConductor(halves.get(0)) ? LOWER : 0) | (isConductor(halves.get(1)) ? UPPER : 0);
+    }
 
-        boolean bottom = isConductor(halves.get(0));
-        boolean top = isConductor(halves.get(1));
-        return switch (face) {
-            case UP -> top;
-            case DOWN -> bottom;
-            default -> top || bottom;
-        };
+    private static int eighthsOfShape(BlockState state) {
+        java.util.List<net.minecraft.world.phys.AABB> boxes =
+            state.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO).toAabbs();
+        int eighths = 0;
+        for (int i = 0; i < 8; i++) {
+            double x = (i & 1) == 0 ? 0.25 : 0.75;
+            double y = (i & 2) == 0 ? 0.25 : 0.75;
+            double z = (i & 4) == 0 ? 0.25 : 0.75;
+            for (net.minecraft.world.phys.AABB box : boxes) {
+                if (box.contains(x, y, z)) {
+                    eighths |= 1 << i;
+                    break;
+                }
+            }
+        }
+        // A conductor with no collision at all is still copper; count it whole rather than dead.
+        return eighths == 0 ? FULL : eighths;
+    }
+
+    /**
+     * The copper showing on one face, as the four quarters of that face: which of the eighths
+     * touching it are copper, flattened onto the face.
+     */
+    private static int faceQuarters(int eighths, Direction face) {
+        int axis = face.getAxis().ordinal();   // X 0, Y 1, Z 2: the bit each eighth keeps it in
+        int side = face.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1 : 0;
+        int quarters = 0;
+        for (int i = 0; i < 8; i++) {
+            if ((eighths & (1 << i)) == 0 || ((i >> axis) & 1) != side) continue;
+            // The two bits that are not this face's axis, in axis order, name the quarter.
+            int quarter = 0, bit = 0;
+            for (int a = 0; a < 3; a++) {
+                if (a == axis) continue;
+                quarter |= ((i >> a) & 1) << bit++;
+            }
+            quarters |= 1 << quarter;
+        }
+        return quarters;
+    }
+
+    /**
+     * Whether this block has copper on its face on the {@code face} side: whether anything there
+     * can feed it or read it.
+     *
+     * <p>A slab's empty half is air or water, and a mixed slab's other half is its own material,
+     * so copper under stone or under nothing conducts down and sideways but not up.
+     */
+    public static boolean isConductor(BlockState state, Direction face) {
+        return faceQuarters(copperEighths(state), face) != 0;
+    }
+
+    /**
+     * Whether two conductors side by side carry a signal between them: their copper meets
+     * somewhere on the face they share. A bottom slab beside a top slab touches nothing, and
+     * neither does a slab under a block of copper with its empty half between them.
+     *
+     * @param dir from {@code here} toward {@code there}
+     */
+    public static boolean touches(BlockState here, BlockState there, Direction dir) {
+        return (faceQuarters(copperEighths(here), dir) & faceQuarters(copperEighths(there), dir.getOpposite())) != 0;
     }
 
     /**
@@ -362,6 +426,10 @@ public class ConductiveCopper implements ModInitializer {
                 BlockState neighborState = world.getBlockState(neighborPos);
 
                 if (isConductor(neighborState, dir.getOpposite())) {
+                    // Copper beside copper that it does not meet is neither the same line nor a
+                    // source: reading it would hand this line the other one's signal.
+                    if (!touches(currentState, neighborState, dir)) continue;
+
                     if (minResistance.size() >= MAX_NETWORK_SIZE) {
                         truncated = true;
                         continue;
