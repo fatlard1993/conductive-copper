@@ -3,6 +3,10 @@
 		"Copper and gold blocks carry redstone, and copper pays for its oxidation. Unoxidized is lossless, each stage of weathering eats more of the signal, and gold never oxidizes and never loses any."
 	],
 	"versions": {
+		"1.1.13": [
+			"Builds against Fabric API 0.168.0 and Loader 0.20.1, the suite's pin.",
+			"A copper line that runs past the edge of the loaded world stops there rather than loading the chunk beyond."
+		],
 		"1.1.12": [
 			"A mod menu icon: a lever's signal climbing a staircase of copper and gold to a lit lamp, the copper bulbs on the way lit by it.",
 			"Copper built into a mixed slab wakes its line when something beside it changes.",
