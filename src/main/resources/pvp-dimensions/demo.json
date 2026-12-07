@@ -1,5 +1,6 @@
 {
   "demo": {
+    "guide": { "name": "Sparks", "disguise": "minecraft:copper_golem" },
     "name": "Conductive Copper",
     "icon": "minecraft:copper_block",
     "about": [
