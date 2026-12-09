@@ -3,6 +3,9 @@
 		"Copper and gold blocks carry redstone, and copper pays for its oxidation. Unoxidized is lossless, each stage of weathering eats more of the signal, and gold never oxidizes and never loses any."
 	],
 	"versions": {
+		"1.1.15": [
+			"Runs on Minecraft 26.4, and builds against Fabric API 0.169.2 and Loader 0.20.1, the suite's pin."
+		],
 		"1.1.14": [
 			"The demo's guide is Sparks as a copper golem, where npcd is installed."
 		],
