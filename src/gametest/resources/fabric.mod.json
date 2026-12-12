@@ -18,6 +18,7 @@
 	},
 	"depends": {
 		"conductive_copper": "*",
-		"fabric-client-gametest-api-v1": "*"
+		"fabric-client-gametest-api-v1": "*",
+		"mixed-slabs-justfatlard": "*"
 	}
 }
