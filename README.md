@@ -1,16 +1,10 @@
 # Conductive Copper
 
-A Minecraft Fabric mod that makes copper and gold blocks conduct redstone signals.
+Redstone dust cannot climb. Copper can: copper blocks carry a signal, up a wall as easily as along the floor, and pay for their oxidation in signal strength.
 
-## Features
+The copper that carries: full blocks, cut, chiseled, grates, cut copper stairs and slabs, and bulbs. Doors, trapdoors, bars, chains and lightning rods do not. Waxing does not insulate, it only stops the copper weathering. Gold carries a signal too, and since it never oxidizes it never loses any: the lossless wire.
 
-- **Copper blocks conduct redstone** - Full blocks, cut, chiseled, grates, cut copper stairs and slabs, and bulbs; doors, trapdoors, bars, chains and lightning rods do not
-- **Both waxed and unwaxed copper** - Waxing doesn't insulate, it just prevents oxidation
-- **Gold conducts too** - Never oxidizes, never loses signal: the lossless wire
-- **Oxidation-based resistance** - More oxidized copper = more signal loss
-- **Copper bulbs work naturally** - Toggle on rising edge, show powered state when receiving power
-- **Powered blocks feed it** - A block a lever, button or repeater powers passes that on to copper beside it, as it would to dust
-- **Optimal path finding** - Signals take the lowest-resistance route through copper networks
+A block a lever, button or repeater powers passes that on to copper beside it, as it would to dust, and a signal takes the route through copper and gold that costs it least. A copper bulb toggles when a signal arrives, and shows itself powered while it has one.
 
 ## Learning It
 
@@ -50,16 +44,18 @@ With [block-tip](https://github.com/fatlard1993/block-tip) installed, looking at
 
 ## Limits
 
-Copper networks are limited to **256 blocks**. Larger networks will still conduct, but pathfinding stops exploring beyond this limit, which may result in lower signal strength at the edges.
+A copper line of more than **256 blocks** still carries, but its far end may get less signal than it should.
 
-## Installing
+## For server owners
+
+### Installing
 
 Server-side only, and Pandorical is not needed: players connect with an unmodified client. Singleplayer works too.
 
-## Development
+### Development
 
 Installing and building are in [DEVELOPMENT.md](DEVELOPMENT.md).
 
-## License
+### License
 
 MIT, see [LICENSE](LICENSE).
