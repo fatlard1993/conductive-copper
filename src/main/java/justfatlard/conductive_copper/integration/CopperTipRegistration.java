@@ -34,7 +34,7 @@ public final class CopperTipRegistration {
 
 			return resistance == 0
 				? "Carries redstone, lossless"
-				: "Carries redstone, -" + resistance + " a block";
+				: "Carries redstone, losing " + resistance + " strength a block";
 		});
 	}
 }

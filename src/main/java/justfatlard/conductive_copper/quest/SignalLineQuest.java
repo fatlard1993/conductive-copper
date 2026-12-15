@@ -48,11 +48,11 @@ public class SignalLineQuest extends VillagerQuest {
 	public String getDescription() {
 		ThreadLocalRandom rng = ThreadLocalRandom.current();
 		String[] lines = {
-			this.requesterName + ": \"Right - watch. Switch down here, lamp up top, copper between. "
+			this.requesterName + ": \"Right, watch. Switch down here, lamp up top, copper between. "
 				+ "Redstone dust will not climb, so this is the only way I know to do it. *throws the lever* ...And nothing. Every time.\"",
 			this.requesterName + ": \"I am putting a light on a mast so it can be seen from the fields. "
 				+ "The copper is meant to carry it up. I have just this minute finished and it does not work.\"",
-			this.requesterName + ": \"Up. That is the trick of copper - it goes up, and dust never has. "
+			this.requesterName + ": \"Up. That is the trick of copper: it goes up, and dust never has. "
 				+ "So why is my lamp dark? I have built it exactly as I was told.\""
 		};
 		return lines[rng.nextInt(lines.length)];
