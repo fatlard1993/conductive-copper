@@ -8,7 +8,7 @@
 			"Runs on Minecraft 26.4."
 		],
 		"1.1.14": [
-			"The demo's guide is Sparks as a copper golem, where npcd is installed."
+			"Sparks, a copper golem, meets you in its demo."
 		],
 		"1.1.13": [
 			"A copper line that runs past the edge of the loaded world stops there rather than loading the chunk beyond."
@@ -35,7 +35,7 @@
 			"The note on copper's block-change hook says which changes it can miss."
 		],
 		"1.1.7": [
-			"A demo to play in PvP Dimensions' onboarding."
+			"A short demo to play, from Play demo on its page in the mod menu."
 		],
 		"1.1.1": [
 			"A cut copper slab built into a mixed slab still conducts. One copper half is enough.",
