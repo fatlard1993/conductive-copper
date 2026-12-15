@@ -14,7 +14,6 @@
 			"A copper line that runs past the edge of the loaded world stops there rather than loading the chunk beyond."
 		],
 		"1.1.12": [
-			"A mod menu icon: a lever's signal climbing a staircase of copper and gold to a lit lamp, the copper bulbs on the way lit by it.",
 			"Copper built into a mixed slab wakes its line when something beside it changes.",
 			"Copper in a mixed slab conducts only across the faces the copper half touches: copper under stone carries a signal down and sideways, never up.",
 			"Copper slabs and stairs conduct only where they have copper, and join each other only where their copper meets.",
