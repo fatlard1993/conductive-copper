@@ -5,13 +5,12 @@
 	],
 	"versions": {
 		"1.1.15": [
-			"Runs on Minecraft 26.4, and builds against Fabric API 0.169.2 and Loader 0.20.1, the suite's pin."
+			"Runs on Minecraft 26.4."
 		],
 		"1.1.14": [
 			"The demo's guide is Sparks as a copper golem, where npcd is installed."
 		],
 		"1.1.13": [
-			"Builds against Fabric API 0.168.0 and Loader 0.20.1, the suite's pin.",
 			"A copper line that runs past the edge of the loaded world stops there rather than loading the chunk beyond."
 		],
 		"1.1.12": [
@@ -30,9 +29,6 @@
 			"A block a lever or repeater powers feeds the copper beside it, as it would dust.",
 			"Tests copper moved by pistons: pushed into a gap, pulled back out, cutting the line that powers the piston, and a piston driven by a copper line."
 		],
-		"1.1.9": [
-			"Describes itself in one short line of what it adds."
-		],
 		"1.1.8": [
 			"Game tests carry signals down copper the way a player builds it.",
 			"Reading a redstone signal checks for copper before anything else, so blocks that are not copper cost nothing extra.",
@@ -43,9 +39,6 @@
 		],
 		"1.1.7": [
 			"A demo to play in PvP Dimensions' onboarding."
-		],
-		"1.1.5": [
-			"Drop changelog notes for changes nothing in the game shows."
 		],
 		"1.1.1": [
 			"A cut copper slab built into a mixed slab still conducts. One copper half is enough.",
