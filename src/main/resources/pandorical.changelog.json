@@ -4,9 +4,6 @@
 		"Copper blocks carry redstone, up walls where dust cannot climb. Fresh copper loses nothing, each stage of weathering eats more of the signal, and gold never loses any."
 	],
 	"versions": {
-		"1.1.15": [
-			"Runs on Minecraft 26.4."
-		],
 		"1.1.14": [
 			"Sparks, a copper golem, meets you in its demo."
 		],
