@@ -35,7 +35,9 @@ import java.util.WeakHashMap;
  * <p>Cut a live coil's feed to nothing and it kicks back: a spark, and a moment of full strength on
  * its lines before its current dies away. Two coils on one column of iron blocks are a transformer:
  * a change in what feeds either one crosses to the other as a pulse, scaled by their turns, while a
- * steady signal does not cross at all.
+ * steady signal does not cross at all. And a live coil warms its own iron, half its current at
+ * most {@link #MAX_WARMTH}: enough to melt snow and warm a cellar, never hot enough to burn or
+ * smelt, so a coil is never a furnace without fuel.
  */
 public final class Coils {
 	private Coils() {}
@@ -48,6 +50,8 @@ public final class Coils {
 	private static final int STEP = 2;
 	/** How long a kick and a transformer's pulse last, in ticks. */
 	private static final int KICK_TICKS = 4, PULSE_TICKS = 6;
+	/** The most a coil warms its iron: one below hot. */
+	public static final int MAX_WARMTH = Heat.HOT - 1;
 	/** How far up and down a column of iron a transformer's coils may be from each other. */
 	private static final int MAX_COLUMN = 32;
 
@@ -56,7 +60,7 @@ public final class Coils {
 		final List<BlockPos> ring = new ArrayList<>();
 		int turns;
 		float current;
-		int shown;
+		int shown, warmthShown;
 		int lastFeed;
 		int induced, inducedTicks;
 		final List<Coil> coupled = new ArrayList<>();
@@ -67,6 +71,15 @@ public final class Coils {
 
 		public int level() {
 			return Math.max(Math.min(15, (int) current), inducedTicks > 0 ? induced : 0);
+		}
+
+		/**
+		 * How warm the coil keeps its iron: from its current alone, not a kick or a pulse, and half
+		 * of it rounded down, so heat turned back into a signal, by a thermocouple feeding the coil,
+		 * loses at least half each time round and dies away rather than running on from nothing.
+		 */
+		int warmth() {
+			return Math.min(MAX_WARMTH, (int) current / 2);
 		}
 
 		void induce(int strength, int ticks) {
@@ -83,16 +96,19 @@ public final class Coils {
 	private static final class World {
 		final List<Coil> all = new ArrayList<>();
 		final Map<BlockPos, Coil> byRing = new HashMap<>();
+		final Map<BlockPos, Coil> byIron = new HashMap<>();
 		final Set<BlockPos> dirty = new HashSet<>();
 
 		void add(Coil coil) {
 			all.add(coil);
 			for (BlockPos pos : coil.ring) byRing.putIfAbsent(pos, coil);
+			for (int i = 0; i < coil.turns; i++) byIron.putIfAbsent(coil.core.above(i), coil);
 		}
 
 		void remove(Coil coil) {
 			all.remove(coil);
 			byRing.values().removeIf(c -> c == coil);
+			byIron.values().removeIf(c -> c == coil);
 		}
 	}
 
@@ -120,6 +136,15 @@ public final class Coils {
 	/** Whether the coil this ring block belongs to is the one reading its own feed. */
 	public static boolean reading(Coil coil) {
 		return coil == READING_FEED.get();
+	}
+
+	/** How warm a live coil keeps this block of its iron, or 0. Server only: one lookup. */
+	public static int warmth(Level level, BlockPos pos) {
+		if (level.isClientSide() || !(level instanceof ServerLevel server)) return 0;
+		World w = WORLDS.get(server);
+		if (w == null || w.all.isEmpty()) return 0;
+		Coil coil = w.byIron.get(pos);
+		return coil == null ? 0 : coil.warmth();
 	}
 
 	public static int at(Level level, BlockPos pos) {
@@ -186,6 +211,10 @@ public final class Coils {
 			if (coil.level() != coil.shown) {
 				coil.shown = coil.level();
 				wakeAround(level, coil);
+			}
+			if (coil.warmth() != coil.warmthShown) {
+				coil.warmthShown = coil.warmth();
+				HeatChanges.changed(level, coil.core);
 			}
 		}
 	}
