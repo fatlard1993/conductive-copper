@@ -67,7 +67,10 @@ public final class PrebuiltParts implements FabricClientGameTest {
 			new Part("glass capacitor", 2, List.of(w, c, c, Blocks.GLASS), EnumSet.noneOf(Direction.class), "Capacitor 0/15, holds 4"),
 			new Part("terracotta capacitor", 2, List.of(w, c, c, Blocks.TERRACOTTA), EnumSet.noneOf(Direction.class), "Capacitor 0/15, holds 7"),
 			new Part("coil", 3, List.of(w, c, Items.IRON_INGOT), EnumSet.noneOf(Direction.class), "Coil"),
-			new Part("coupled coils", 2, List.of(w, c, c, Items.IRON_INGOT), EnumSet.noneOf(Direction.class), "Coupled"));
+			new Part("coupled coils", 2, List.of(w, c, c, Items.IRON_INGOT), EnumSet.noneOf(Direction.class), "Coupled"),
+			// A cell's copper has one pin, so it joins nothing to anything.
+			new Part("galvanic cell", 3, List.of(w, c, Blocks.IRON_CHAIN, Blocks.POTENT_SULFUR, Items.WATER_BUCKET, x),
+				EnumSet.noneOf(Direction.class), "Cell, 3 chains left"));
 
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			TestServerContext server = world.getServer();
@@ -138,6 +141,7 @@ public final class PrebuiltParts implements FabricClientGameTest {
 		if (stack.is(Items.COAL) || stack.is(Items.CHARCOAL)) return Map.of(Blocks.COAL_BLOCK, INGOT);
 		if (stack.is(Items.CLAY_BALL)) return Map.of(Blocks.CLAY, BALL);
 		if (stack.is(Items.IRON_INGOT)) return Map.of(Blocks.IRON_BLOCK, INGOT);
+		if (stack.is(Items.WATER_BUCKET)) return Map.of(Blocks.WATER, WHOLE);
 		if (stack.getItem() instanceof net.minecraft.world.item.BlockItem block) return Map.of(block.getBlock(), WHOLE);
 		return Map.of();
 	}

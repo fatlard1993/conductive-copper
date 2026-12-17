@@ -28,6 +28,11 @@ final class MinicraftCells {
 		return MinicraftApi.removeCells(level, pos, state -> state.is(net.minecraft.world.level.block.Blocks.IRON_CHAIN));
 	}
 
+	/** Clears the iron chain cell at x, y, z of the miniature's world frame: eaten by a cell. */
+	static boolean eat(net.minecraft.server.level.ServerLevel level, BlockPos pos, int x, int y, int z) {
+		return MinicraftApi.removeCell(level, pos, x, y, z, state -> state.is(net.minecraft.world.level.block.Blocks.IRON_CHAIN));
+	}
+
 	/** The miniature's version, or {@code Long.MIN_VALUE} if no miniature stands here. */
 	static long version(Level level, BlockPos pos) {
 		return level.getBlockEntity(pos) instanceof MiniatureBlockEntity miniature ? miniature.version() : Long.MIN_VALUE;
@@ -128,7 +133,9 @@ final class MinicraftCells {
 	 * cell of filling holds shrunk by the grid's size, as a thinner gap over a smaller plate holds
 	 * area over gap. A coil is a core of copper ringing an iron block cell on all four sides; its turns
 	 * are how many iron cells it rings. Coils whose iron cells are on one column of iron cells are
-	 * coupled, as two coils on one column of iron blocks are.
+	 * coupled, as two coils on one column of iron blocks are. A galvanic cell is a still water cell
+	 * with potent sulfur, an iron chain and a core's copper all touching it; a core that is already
+	 * a plate or a ring is not also a cell's.
 	 */
 	private static List<Miniatures.Device> devices(BlockState[] state, int[] core, int n) {
 		List<Miniatures.Device> devices = new ArrayList<>();
@@ -147,7 +154,7 @@ final class MinicraftCells {
 		}
 		for (Map.Entry<Long, Integer> pair : held.entrySet()) {
 			int capacity = Math.max(1, Math.round((float) pair.getValue() / n));
-			devices.add(new Miniatures.Device(false, new int[] {(int) (pair.getKey() >> 32), (int) (long) pair.getKey()}, capacity, 0, -1));
+			devices.add(new Miniatures.Device(Miniatures.Kind.CAPACITOR, new int[] {(int) (pair.getKey() >> 32), (int) (long) pair.getKey()}, capacity, 0, -1, new int[0]));
 		}
 
 		// Iron cells, each with the column of iron cells it stands in.
@@ -173,7 +180,29 @@ final class MinicraftCells {
 		for (Map.Entry<Integer, Integer> coil : turns.entrySet()) {
 			// A capacitor's plate that also rings iron is a coil first: its ring is a wall.
 			devices.removeIf(d -> !d.coil() && (d.cores()[0] == coil.getKey() || d.cores()[1] == coil.getKey()));
-			devices.add(new Miniatures.Device(true, new int[] {coil.getKey()}, 0, coil.getValue(), column.get(coil.getKey())));
+			devices.add(new Miniatures.Device(Miniatures.Kind.COIL, new int[] {coil.getKey()}, 0, coil.getValue(), column.get(coil.getKey()), new int[0]));
+		}
+
+		Map<Integer, java.util.TreeSet<Integer>> dipped = new java.util.LinkedHashMap<>();
+		for (int i = 0; i < state.length; i++) {
+			if (!state[i].is(net.minecraft.world.level.block.Blocks.WATER) || !state[i].getFluidState().isSource()) continue;
+			boolean sulfur = false;
+			int electrode = -1;
+			List<Integer> chains = new ArrayList<>();
+			for (Direction dir : Direction.values()) {
+				int side = step(i, n, dir);
+				if (side < 0) continue;
+				sulfur |= state[side].is(net.minecraft.world.level.block.Blocks.POTENT_SULFUR);
+				if (state[side].is(net.minecraft.world.level.block.Blocks.IRON_CHAIN)) chains.add(side);
+				if (core[side] >= 0 && justfatlard.conductive_copper.Cells.isCopper(state[side])) electrode = core[side];
+			}
+			if (sulfur && electrode >= 0 && !chains.isEmpty()) dipped.computeIfAbsent(electrode, k -> new java.util.TreeSet<>()).addAll(chains);
+		}
+		for (Map.Entry<Integer, java.util.TreeSet<Integer>> cell : dipped.entrySet()) {
+			int electrode = cell.getKey();
+			if (devices.stream().anyMatch(d -> Arrays.stream(d.cores()).anyMatch(c -> c == electrode))) continue;
+			int[] iron = cell.getValue().stream().mapToInt(i -> i % n | i / (n * n) << 8 | (i / n) % n << 16).toArray();
+			devices.add(new Miniatures.Device(Miniatures.Kind.CELL, new int[] {electrode}, 0, 0, -1, iron));
 		}
 		return devices;
 	}

@@ -1,0 +1,27 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "minicraft-justfatlard"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "group": "conductive_copper_parts",
+  "ingredients": [
+    "#minecraft:wool",
+    "minecraft:copper_ingot",
+    "minecraft:iron_chain",
+    "minecraft:potent_sulfur",
+    "minecraft:water_bucket"
+  ],
+  "result": {
+    "id": "minicraft-justfatlard:miniature",
+    "components": {
+      "minecraft:custom_data": "{miniature:{n:5,palette:[\"minecraft:white_wool\",\"minecraft:copper_block\",{id:\"minecraft:water\",properties:{level:\"0\"}},\"minecraft:potent_sulfur\",{id:\"minecraft:iron_chain\",properties:{axis:\"x\",waterlogged:\"false\"}},{id:\"minecraft:iron_chain\",properties:{axis:\"z\",waterlogged:\"false\"}}],cells:[B;1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,6b,1b,1b,2b,2b,3b,5b,1b,1b,1b,6b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,4b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b]}}",
+      "minecraft:item_name": "Galvanic Cell"
+    }
+  }
+}

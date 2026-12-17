@@ -1,5 +1,6 @@
 package justfatlard.conductive_copper.gametest;
 
+import justfatlard.conductive_copper.Cells;
 import justfatlard.conductive_copper.ConductiveCopper;
 import justfatlard.conductive_copper.integration.Miniatures;
 import justfatlard.minicraft.Main;
@@ -23,7 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A capacitor, a coil and coupled coils built inside miniatures, crafted from their recipes, each
+ * A capacitor, a coil, coupled coils and a galvanic cell built inside miniatures, crafted from their recipes, each
  * fed at its west pin from a redstone block through copper and read at its east pin.
  *
  * <ul>
@@ -33,6 +34,8 @@ import java.util.List;
  * kicks to full strength; then dies.
  * <li>Coupled coils: feeding the lower coil pulses the upper coil's line, a steady feed leaves it
  * dark, cutting the feed pulses it again.
+ * <li>Galvanic cell: unfed, it gives its line the cell's steady signal; each chain cell it eats
+ * leaves one fewer on Block Tip, and with the last gone its line dies.
  * </ul>
  *
  * <p>Full level only.
@@ -50,17 +53,18 @@ public final class MiniatureDevices implements FabricClientGameTest {
 			connection.waitForChunksRender();
 			BlockPos spawn = server.computeOnServer(s -> connection.getServerPlayer().blockPosition());
 			BlockPos origin = new BlockPos(spawn.getX() - 10, 200, spawn.getZ() - 10);
-			BlockPos cap = origin, coil = origin.south(4), pair = origin.south(8);
+			BlockPos cap = origin, coil = origin.south(4), pair = origin.south(8), cell = origin.south(12);
 			ItemLike w = Blocks.WOOL.white(), c = Items.COPPER_INGOT;
 
 			server.runOnServer(s -> {
 				ServerLevel level = s.overworld();
-				for (int x = -1; x <= 6; x++) for (int z = -2; z <= 10; z++) for (int y = -1; y <= 2; y++) {
+				for (int x = -1; x <= 6; x++) for (int z = -2; z <= 14; z++) for (int y = -1; y <= 2; y++) {
 					level.setBlockAndUpdate(origin.offset(x, y, z), (y == -1 ? Blocks.STONE : Blocks.AIR).defaultBlockState());
 				}
 				lane(level, cap, craft(s, level, 2, List.of(w, c, c, Blocks.GLASS)));
 				lane(level, coil, craft(s, level, 3, List.of(w, c, Items.IRON_INGOT)));
 				lane(level, pair, craft(s, level, 2, List.of(w, c, c, Items.IRON_INGOT)));
+				lane(level, cell, craft(s, level, 3, List.of(w, c, Blocks.IRON_CHAIN, Blocks.POTENT_SULFUR, Items.WATER_BUCKET, Items.AIR)));
 			});
 			context.waitTicks(10);
 			check(signal(server, cap.east(3)) == 0, "a capacitor part's far line was live before it was fed");
@@ -124,6 +128,28 @@ public final class MiniatureDevices implements FabricClientGameTest {
 			server.runOnServer(s -> s.overworld().setBlockAndUpdate(pair, Blocks.STONE.defaultBlockState()));
 			int off = peak(context, server, pair.east(3), 12);
 			check(off >= 14, "cutting the lower coil's feed pulsed the upper one's line only to " + off);
+
+			// Galvanic cell: its pin is west, so the copper there is its line, fed by nothing else.
+			int steady = signal(server, cell.east(1));
+			check(steady >= Cells.STRENGTH - 1 && steady <= Cells.STRENGTH, "a cell part gave its line " + steady + ", not the cell's " + Cells.STRENGTH);
+			check(signal(server, cell.east(3)) == 0, "a cell part fed the copper on its side with no pin: " + signal(server, cell.east(3)));
+			// The part also eats on its own, at random, so each step reads what is left before eating.
+			int left = chains(label(server, cell.east(2)));
+			check(left >= 1 && left <= 3, "a fresh cell part reads \"" + label(server, cell.east(2)) + "\", not one to three chains left");
+			while (left > 0) {
+				boolean ate = server.computeOnServer(s -> Miniatures.eat(s.overworld(), cell.east(2)));
+				context.waitTicks(10);
+				String read = label(server, cell.east(2));
+				int now = signal(server, cell.east(1)), after = chains(read);
+				check(ate && after < left, "a cell part with " + left + " chain cells that ate one reads \"" + read + "\"");
+				if (after > 0) check(now == steady, "a cell part with " + after + " chain cells left gave its line " + now + ", not " + steady);
+				else {
+					check(read != null && !read.startsWith("Cell"), "a cell part with its last chain eaten still reads \"" + read + "\"");
+					check(now == 0, "a cell part with no iron left still gave its line " + now);
+				}
+				left = after;
+			}
+			check(!server.computeOnServer(s -> Miniatures.eat(s.overworld(), cell.east(2))), "a spent cell part ate another chain cell");
 		}
 		context.waitTicks(10);
 	}
@@ -141,6 +167,16 @@ public final class MiniatureDevices implements FabricClientGameTest {
 		for (ItemLike item : items) grid.add(new ItemStack(item));
 		CraftingInput input = CraftingInput.of(width, grid.size() / width, grid);
 		return s.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level).orElseThrow().value().assemble(input);
+	}
+
+	private static String label(TestServerContext server, BlockPos pos) {
+		return server.computeOnServer(s -> Miniatures.describe(s.overworld(), pos, s.overworld().getBlockState(pos)));
+	}
+
+	/** How many chain cells a cell part's Block Tip says are left: 0 for anything not a cell. */
+	private static int chains(String label) {
+		if (label == null || !label.startsWith("Cell, ")) return 0;
+		return Integer.parseInt(label.substring("Cell, ".length()).split(" ")[0]);
 	}
 
 	private static int peak(ClientGameTestContext context, TestServerContext server, BlockPos pos, int ticks) {

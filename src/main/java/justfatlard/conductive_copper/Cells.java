@@ -62,7 +62,7 @@ public final class Cells {
 		return strength > 0 ? "Galvanic cell " + strength + "/15" : null;
 	}
 
-	static boolean isCopper(BlockState state) {
+	public static boolean isCopper(BlockState state) {
 		return ConductiveCopper.isConductor(state) && !ConductiveCopper.isWater(state) && Heat.loss(state) == Heat.COPPER_LOSS;
 	}
 

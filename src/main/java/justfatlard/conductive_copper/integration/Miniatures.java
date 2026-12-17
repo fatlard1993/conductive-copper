@@ -1,5 +1,6 @@
 package justfatlard.conductive_copper.integration;
 
+import justfatlard.conductive_copper.Cells;
 import justfatlard.conductive_copper.ConductiveCopper;
 import justfatlard.conductive_copper.NetworkWake;
 import justfatlard.conductive_copper.QuietNetworks;
@@ -53,7 +54,7 @@ public final class Miniatures {
 		if (level.isClientSide() || !is(level.getBlockState(pos))) return -1;
 		Parts parts = parts(level, pos);
 		for (int d = 0; d < parts.devices().size(); d++) {
-			if (!parts.devices().get(d).coil()) return live(level, pos, parts)[d].shown();
+			if (parts.devices().get(d).capacitor()) return live(level, pos, parts)[d].shown();
 		}
 		return -1;
 	}
@@ -87,18 +88,29 @@ public final class Miniatures {
 	private enum Mode { SIGNAL, JOINED, HEAT }
 
 	/**
-	 * A capacitor or a coil built of a miniature's cells: a capacitor's two plate cores and what it
-	 * holds; a coil's ring core, its turns, and the column of iron cells it rings, which coils it
-	 * shares with are coupled to.
+	 * A capacitor, a coil or a galvanic cell built of a miniature's cells: a capacitor's two plate
+	 * cores and what it holds; a coil's ring core, its turns, and the column of iron cells it rings,
+	 * which coils it shares with are coupled to; a cell's copper core and the iron chain cells
+	 * dipped in its water, each packed x | y << 8 | z << 16 in the world's frame.
 	 */
-	public record Device(boolean coil, int[] cores, int capacity, int turns, int column) {}
+	public record Device(Kind kind, int[] cores, int capacity, int turns, int column, int[] iron) {
+		public boolean coil() {
+			return kind == Kind.COIL;
+		}
+
+		public boolean capacitor() {
+			return kind == Kind.CAPACITOR;
+		}
+	}
+
+	public enum Kind { CAPACITOR, COIL, CELL }
 
 	/** What a miniature's cells make: its cores and the devices among them. */
 	public record Parts(List<Core> cores, List<Device> devices) {
 		static final Parts NONE = new Parts(List.of(), List.of());
 	}
 
-	/** A device's state: a capacitor's charge, or a coil's current, last feed and pulse. */
+	/** A device's state: a capacitor's charge, a coil's current, last feed and pulse, or a cell's output. */
 	private static final class Live {
 		float level;
 		int lastFeed, induced, inducedTicks, shown;
@@ -119,7 +131,7 @@ public final class Miniatures {
 	private static final Map<Level, Map<BlockPos, States>> LIVE = new WeakHashMap<>();
 	/** The device reading its own feed, as a miniature and an index, so it is not read as its own source. */
 	private static final ThreadLocal<Object> READING = new ThreadLocal<>();
-	private static final int STEP = 2, KICK_TICKS = 4, PULSE_TICKS = 6;
+	private static final int STEP = 2, KICK_TICKS = 4, PULSE_TICKS = 6, EAT_CHECK = 100;
 	private static final int CHARGE_TIME = 10, LEAK_TIME = 600, RISE_TIME = 20, FALL_TIME = 10;
 
 	private static Live[] live(Level level, BlockPos pos, Parts parts) {
@@ -134,7 +146,7 @@ public final class Miniatures {
 				live[i] = new Live();
 				// A capacitor's charge saved with the world, given back the first time the part is read.
 				Device device = parts.devices().get(i);
-				Float charge = device.coil() ? null : saved.remove(chargeKey(pos, i, device));
+				Float charge = device.capacitor() ? saved.remove(chargeKey(pos, i, device)) : null;
 				if (charge != null) live[i].level = charge;
 			}
 			here.put(pos.immutable(), new States(version, live));
@@ -189,7 +201,7 @@ public final class Miniatures {
 			Live[] live = entry.getValue().live();
 			for (int d = 0; d < live.length && d < parts.devices().size(); d++) {
 				Device device = parts.devices().get(d);
-				if (!device.coil() && live[d].level > 0) charges.put(chargeKey(entry.getKey(), d, device), live[d].level);
+				if (device.capacitor() && live[d].level > 0) charges.put(chargeKey(entry.getKey(), d, device), live[d].level);
 			}
 		}
 		Saved saved = Saved.of(level);
@@ -222,9 +234,9 @@ public final class Miniatures {
 	}
 
 	/**
-	 * What a capacitor or coil inside this miniature gives the conductor touching this face: the
-	 * charge or current of a device whose core has pins there, but never to the device reading its
-	 * own feed.
+	 * What a capacitor, coil or cell inside this miniature gives the conductor touching this face:
+	 * the charge, current or steady output of a device whose core has pins there, but never to the
+	 * device reading its own feed.
 	 */
 	public static int sourceAt(Level level, BlockPos pos, Direction face) {
 		if (!AVAILABLE || level.isClientSide()) return 0;
@@ -245,7 +257,7 @@ public final class Miniatures {
 
 	private record Reading(BlockPos pos, int device) {}
 
-	/** Steps every miniature with a capacitor or coil in it, as full-size ones step. */
+	/** Steps every miniature with a capacitor, coil or cell in it, as full-size ones step. */
 	private static void stepDevices(ServerLevel level) {
 		if (level.getGameTime() % STEP != 0) return;
 		Map<BlockPos, States> here;
@@ -266,6 +278,12 @@ public final class Miniatures {
 			for (int d = 0; d < live.length; d++) {
 				Device device = parts.devices().get(d);
 				Live state = live[d];
+				if (device.kind() == Kind.CELL) {
+					// Steady while there is iron to eat; eating it the way a full-size cell does, about a chain a day.
+					state.level = Cells.STRENGTH;
+					if (level.getGameTime() % EAT_CHECK == 0 && level.getRandom().nextInt(Cells.DAY / EAT_CHECK) == 0) eat(level, pos, device);
+					continue;
+				}
 				int feed = feed(level, pos, parts, d);
 				if (state.inducedTicks > 0) state.inducedTicks -= STEP;
 				if (device.coil()) {
@@ -293,7 +311,7 @@ public final class Miniatures {
 			// Apart, since a coil can be pulsed by one stepped after it.
 			for (int d = 0; d < live.length; d++) {
 				if (live[d].shown() == live[d].shown) continue;
-				if (live[d].shown() != live[d].shown && !parts.devices().get(d).coil()) MinicraftCells.comparatorChanged(level, pos);
+				if (live[d].shown() != live[d].shown && parts.devices().get(d).capacitor()) MinicraftCells.comparatorChanged(level, pos);
 				live[d].shown = live[d].shown();
 				wakeFaces(level, pos, parts, d);
 			}
@@ -423,7 +441,8 @@ public final class Miniatures {
 			Live[] live = live(level, pos, parts);
 			for (int d = 0; d < live.length; d++) {
 				Device device = parts.devices().get(d);
-				if (!device.coil()) return "Capacitor " + live[d].shown() + "/15, holds " + device.capacity();
+				if (device.capacitor()) return "Capacitor " + live[d].shown() + "/15, holds " + device.capacity();
+				if (device.kind() == Kind.CELL) return "Cell, " + device.iron().length + (device.iron().length == 1 ? " chain" : " chains") + " left";
 			}
 			long coils = parts.devices().stream().filter(Device::coil).count();
 			boolean coupled = parts.devices().stream().filter(Device::coil).map(Device::column).distinct().count() < coils;
@@ -489,8 +508,34 @@ public final class Miniatures {
 		return fuses;
 	}
 
-	/** Blows a miniature's fuse: its chain cells cleared, and the lines beside it woken next tick. */
+	/**
+	 * A cell inside this miniature eats one of the iron chain cells dipped in its water, as a
+	 * full-size cell eats a chain. Whether one went: false with no cell here.
+	 */
+	public static boolean eat(ServerLevel level, BlockPos pos) {
+		if (!AVAILABLE) return false;
+		for (Device device : parts(level, pos).devices()) {
+			if (device.kind() == Kind.CELL) return eat(level, pos, device);
+		}
+		return false;
+	}
+
+	private static boolean eat(ServerLevel level, BlockPos pos, Device device) {
+		for (int packed : device.iron()) {
+			if (!MinicraftCells.eat(level, pos, packed & 0xFF, packed >> 8 & 0xFF, packed >> 16 & 0xFF)) continue;
+			level.sendParticles(net.minecraft.core.particles.ParticleTypes.BUBBLE_POP, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 10, 0.3, 0.3, 0.3, 0.02);
+			level.playSound(null, pos, net.minecraft.sounds.SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, net.minecraft.sounds.SoundSource.BLOCKS, 1.0f, 0.8f);
+			// The cell reads again with less iron, or none and no output: its lines wake once it can be read.
+			synchronized (PENDING) {
+				PENDING.computeIfAbsent(level, l -> new HashSet<>()).add(pos.immutable());
+			}
+			return true;
+		}
+		return false;
+	}
+
 	public static void blow(ServerLevel level, BlockPos pos) {
+	/** Blows a miniature's fuse: its chain cells cleared, and the lines beside it woken next tick. */
 		if (MinicraftCells.blow(level, pos) == 0) return;
 		synchronized (PENDING) {
 			PENDING.computeIfAbsent(level, l -> new HashSet<>()).add(pos.immutable());

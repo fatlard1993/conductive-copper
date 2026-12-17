@@ -157,6 +157,19 @@ PARTS["coupled_coils"] = shapeless(["#minecraft:wool", "minecraft:copper_ingot",
     result("Coupled Coils", *build([(copper, ring(1) + [(0, 1, MID)]), (copper, ring(3) + [(4, 3, MID)]),
         (IRON, [(MID, y, MID) for y in (1, 2, 3)])])))
 
+# A galvanic cell: a still water cell with potent sulfur above it and three iron chain cells dipped
+# in it, a copper core from the water out to a west pin. Two copper cells, three of chain, one of
+# water and one of sulfur: an ingot, a chain, a bucket and a block cover them.
+PARTS["galvanic_cell"] = shapeless(["#minecraft:wool", "minecraft:copper_ingot", "minecraft:iron_chain", "minecraft:potent_sulfur",
+        "minecraft:water_bucket"],
+    result("Galvanic Cell", *build([
+        (copper, [(0, MID, MID), (1, MID, MID)]),
+        (state("minecraft:water", level="0"), [(MID, MID, MID)]),
+        (state("minecraft:potent_sulfur"), [(MID, MID + 1, MID)]),
+        (state("minecraft:iron_chain", axis="x", waterlogged="false"), [(MID + 1, MID, MID)]),
+        (state("minecraft:iron_chain", axis="z", waterlogged="false"), [(MID, MID, MID - 1), (MID, MID, MID + 1)]),
+    ])))
+
 
 def main():
     os.makedirs(RECIPES, exist_ok=True)
