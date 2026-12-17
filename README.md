@@ -65,6 +65,27 @@ A copper line carrying a signal is live, and it does more than light a lamp.
 
 **Static.** Walking on carpet builds a static charge, one strength for every four blocks, up to fifteen, and the next copper you step onto takes it with a snap: a short pulse down the line, as strong as the charge. Off the carpet it slowly bleeds away.
 
+## Heat
+
+Copper and iron carry heat as well as signal, and cold too. Lava, a magma block, a lit campfire or fire warms the metal touching it; blue ice, packed ice or powder snow chills it. The warmth fades as it travels: copper, a good conductor of heat, loses one degree a block, and iron, a poor one, three, the iron block included though it carries no signal. Gold and water carry no heat.
+
+| Beside it | Warmth | Copper stays warm for |
+|-----------|--------|-----------------------|
+| Lava | 15 | 15 blocks |
+| Fire or a lit campfire | 12 | 12 blocks |
+| Magma block | 10 | 10 blocks |
+| Powder snow | -5 | |
+| Packed ice | -8 | |
+| Blue ice | -15 | |
+
+Warmth and cold on the same metal cancel, so a cold line fights a hot one block for block.
+
+- **Warm metal** melts the snow lying on it and the ice touching it, keeps the snow off and the water beside it from freezing, and thaws whoever stands on it: no Freezing on a heated floor, even in powder snow country. A heat pipe from a lava pocket keeps a path clear all winter.
+- **Hot metal**, eight degrees or more, burns what stands on it, as a magma block does; sneak across, or don't. It softens packed ice to ice.
+- **Quenching.** Water poured on hot metal boils off in a hiss of steam, and the block it hit goes cold for half a minute, carrying no heat past it: a bucket, a spigot or a dispenser cuts a heat line where you choose.
+
+Block Tip names a metal block Warm, Hot, Cold, Freezing or Quenched as you look at it, and a conductor under carpet Insulated.
+
 ## Limits
 
 A copper line of more than **256 blocks** still carries, but its far end may get less signal than it should.

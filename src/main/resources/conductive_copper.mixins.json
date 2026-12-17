@@ -11,7 +11,10 @@
     "CopperPlacementMixin",
     "ShockMixin",
     "LightningTargets",
-    "BubbleColumnMixin"
+    "BubbleColumnMixin",
+    "HeatMixin",
+    "WeatherMixin",
+    "WarmFloorMixin"
   ],
   "injectors": {
     "defaultRequire": 1

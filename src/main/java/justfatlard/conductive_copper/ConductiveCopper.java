@@ -86,6 +86,11 @@ public class ConductiveCopper implements ModInitializer {
         RESISTANCE.put(Blocks.IRON_BARS, IRON);
         RESISTANCE.put(Blocks.IRON_CHAIN, IRON);
         RESISTANCE.put(Blocks.RAIL, IRON);
+
+        // Heat crosses iron in every form, the iron block too, which carries no signal.
+        for (Block iron : List.of(Blocks.IRON_BARS, Blocks.IRON_CHAIN, Blocks.RAIL, Blocks.IRON_BLOCK)) {
+            Heat.conducts(iron, IRON);
+        }
     }
 
     /**
@@ -108,6 +113,11 @@ public class ConductiveCopper implements ModInitializer {
     private static void addFamily(WeatheringCopperCollection<Block> family, boolean isBulb) {
         WeatheringCopperCollection.ByState<Block> unwaxed = family.weathering();
         WeatheringCopperCollection.ByState<Block> waxed = family.waxed();
+
+        for (Block copper : List.of(unwaxed.unaffected(), unwaxed.exposed(), unwaxed.weathered(), unwaxed.oxidized(),
+                waxed.unaffected(), waxed.exposed(), waxed.weathered(), waxed.oxidized())) {
+            Heat.conducts(copper, Heat.COPPER_LOSS);
+        }
 
         RESISTANCE.put(unwaxed.unaffected(), 0);
         RESISTANCE.put(waxed.unaffected(), 0);
@@ -432,6 +442,7 @@ public class ConductiveCopper implements ModInitializer {
 
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_LEVEL_TICK.register(level -> {
             Pulses.tick(level);
+            Quench.tick(level);
             Storms.tick(level);
             StaticCharge.tick(level);
         });

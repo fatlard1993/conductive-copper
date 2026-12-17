@@ -23,6 +23,17 @@ public final class CopperTipRegistration {
 
 	public static void register() {
 		BlockTipApi.describe((level, pos, state, player) -> {
+			if (!justfatlard.conductive_copper.Heat.carries(state)) return null;
+			if (justfatlard.conductive_copper.Quench.isQuenched(level, pos)) return "Quenched";
+			return justfatlard.conductive_copper.Heat.describe(justfatlard.conductive_copper.Heat.at(level, pos));
+		});
+
+		BlockTipApi.describe((level, pos, state, player) -> {
+			if (!ConductiveCopper.isConductor(state, net.minecraft.core.Direction.UP)) return null;
+			return level.getBlockState(pos.above()).is(net.minecraft.tags.BlockTags.WOOL_CARPETS) ? "Insulated" : null;
+		});
+
+		BlockTipApi.describe((level, pos, state, player) -> {
 			if (!ConductiveCopper.isConductor(state)) return null;
 
 			return POWER + " " + ConductiveCopper.signalAt(level, pos) + "/15";

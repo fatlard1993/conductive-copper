@@ -42,6 +42,7 @@ public final class MetalSlabs {
 
 		ConductiveCopper.addConductor(GOLD_SLAB, 0);
 		ConductiveCopper.addConductor(IRON_SLAB, ConductiveCopper.IRON);
+		justfatlard.conductive_copper.Heat.conducts(IRON_SLAB, ConductiveCopper.IRON);
 
 		// Each straight after its block, where the game follows a building block with its slab.
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.BUILDING_BLOCKS).register(output -> {
