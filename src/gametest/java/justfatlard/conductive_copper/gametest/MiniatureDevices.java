@@ -23,7 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A capacitor and a coil built inside miniatures, crafted from their recipes, each
+ * A capacitor, a coil and coupled coils built inside miniatures, crafted from their recipes, each
  * fed at its west pin from a redstone block through copper and read at its east pin.
  *
  * <ul>
@@ -31,6 +31,8 @@ import java.util.List;
  * charge; with the feed cut the east line stays live on the charge.
  * <li>Coil: the east line builds up rather than at once, holds a moment when the feed is cut, and
  * kicks to full strength; then dies.
+ * <li>Coupled coils: feeding the lower coil pulses the upper coil's line, a steady feed leaves it
+ * dark, cutting the feed pulses it again.
  * </ul>
  *
  * <p>Full level only.
@@ -48,7 +50,7 @@ public final class MiniatureDevices implements FabricClientGameTest {
 			connection.waitForChunksRender();
 			BlockPos spawn = server.computeOnServer(s -> connection.getServerPlayer().blockPosition());
 			BlockPos origin = new BlockPos(spawn.getX() - 10, 200, spawn.getZ() - 10);
-			BlockPos cap = origin, coil = origin.south(4);
+			BlockPos cap = origin, coil = origin.south(4), pair = origin.south(8);
 			ItemLike w = Blocks.WOOL.white(), c = Items.COPPER_INGOT;
 
 			server.runOnServer(s -> {
@@ -58,6 +60,7 @@ public final class MiniatureDevices implements FabricClientGameTest {
 				}
 				lane(level, cap, craft(s, level, 2, List.of(w, c, c, Blocks.GLASS)));
 				lane(level, coil, craft(s, level, 3, List.of(w, c, Items.IRON_INGOT)));
+				lane(level, pair, craft(s, level, 2, List.of(w, c, c, Items.IRON_INGOT)));
 			});
 			context.waitTicks(10);
 			check(signal(server, cap.east(3)) == 0, "a capacitor part's far line was live before it was fed");
@@ -111,6 +114,16 @@ public final class MiniatureDevices implements FabricClientGameTest {
 			context.waitTicks(80);
 			check(signal(server, coil.east(3)) == 0, "a coil part's line was still live four seconds after its feed was cut");
 
+			// Coupled coils.
+			check(signal(server, pair.east(3)) == 0, "the upper coil's line was live before anything fed the lower");
+			server.runOnServer(s -> s.overworld().setBlockAndUpdate(pair, Blocks.REDSTONE_BLOCK.defaultBlockState()));
+			int on = peak(context, server, pair.east(3), 12);
+			check(on >= 14, "feeding the lower coil pulsed the upper one's line only to " + on);
+			context.waitTicks(60);
+			check(signal(server, pair.east(3)) == 0, "a steady feed crossed between coupled coils: " + signal(server, pair.east(3)));
+			server.runOnServer(s -> s.overworld().setBlockAndUpdate(pair, Blocks.STONE.defaultBlockState()));
+			int off = peak(context, server, pair.east(3), 12);
+			check(off >= 14, "cutting the lower coil's feed pulsed the upper one's line only to " + off);
 		}
 		context.waitTicks(10);
 	}

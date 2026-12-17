@@ -127,7 +127,8 @@ final class MinicraftCells {
 	 * one side and of another core opposite, the capacity each
 	 * cell of filling holds shrunk by the grid's size, as a thinner gap over a smaller plate holds
 	 * area over gap. A coil is a core of copper ringing an iron block cell on all four sides; its turns
-	 * are how many iron cells it rings.
+	 * are how many iron cells it rings. Coils whose iron cells are on one column of iron cells are
+	 * coupled, as two coils on one column of iron blocks are.
 	 */
 	private static List<Miniatures.Device> devices(BlockState[] state, int[] core, int n) {
 		List<Miniatures.Device> devices = new ArrayList<>();

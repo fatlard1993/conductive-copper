@@ -88,7 +88,8 @@ public final class Miniatures {
 
 	/**
 	 * A capacitor or a coil built of a miniature's cells: a capacitor's two plate cores and what it
-	 * holds; a coil's ring core, its turns, and the column of iron cells it rings.
+	 * holds; a coil's ring core, its turns, and the column of iron cells it rings, which coils it
+	 * shares with are coupled to.
 	 */
 	public record Device(boolean coil, int[] cores, int capacity, int turns, int column) {}
 
@@ -118,7 +119,7 @@ public final class Miniatures {
 	private static final Map<Level, Map<BlockPos, States>> LIVE = new WeakHashMap<>();
 	/** The device reading its own feed, as a miniature and an index, so it is not read as its own source. */
 	private static final ThreadLocal<Object> READING = new ThreadLocal<>();
-	private static final int STEP = 2, KICK_TICKS = 4;
+	private static final int STEP = 2, KICK_TICKS = 4, PULSE_TICKS = 6;
 	private static final int CHARGE_TIME = 10, LEAK_TIME = 600, RISE_TIME = 20, FALL_TIME = 10;
 
 	private static Live[] live(Level level, BlockPos pos, Parts parts) {
@@ -269,6 +270,12 @@ public final class Miniatures {
 				if (state.inducedTicks > 0) state.inducedTicks -= STEP;
 				if (device.coil()) {
 					if (feed != state.lastFeed) {
+						int change = Math.abs(feed - state.lastFeed);
+						for (int o = 0; o < live.length; o++) {
+							Device other = parts.devices().get(o);
+							if (o == d || !other.coil() || other.column() != device.column()) continue;
+							live[o].induce(Math.min(15, Math.round((float) change * other.turns() / device.turns())), PULSE_TICKS);
+						}
 						if (feed == 0 && state.level >= 1) {
 							state.induce(15, KICK_TICKS);
 							level.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 8, 0.4, 0.4, 0.4, 0.05);
@@ -283,6 +290,7 @@ public final class Miniatures {
 					else if (state.level > 0) state.level = Math.max(0, state.level - state.level * STEP / ((float) LEAK_TIME * device.capacity()) - 0.0005f);
 				}
 			}
+			// Apart, since a coil can be pulsed by one stepped after it.
 			for (int d = 0; d < live.length; d++) {
 				if (live[d].shown() == live[d].shown) continue;
 				if (live[d].shown() != live[d].shown && !parts.devices().get(d).coil()) MinicraftCells.comparatorChanged(level, pos);
@@ -417,7 +425,9 @@ public final class Miniatures {
 				Device device = parts.devices().get(d);
 				if (!device.coil()) return "Capacitor " + live[d].shown() + "/15, holds " + device.capacity();
 			}
-			return "Coil";
+			long coils = parts.devices().stream().filter(Device::coil).count();
+			boolean coupled = parts.devices().stream().filter(Device::coil).map(Device::column).distinct().count() < coils;
+			return coupled ? "Coupled" : "Coil";
 		}
 		List<Core> cores = parts.cores();
 		if (cores.isEmpty()) return null;

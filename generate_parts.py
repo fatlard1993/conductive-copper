@@ -151,6 +151,11 @@ PARTS["capacitor_terracotta"] = shapeless(["#minecraft:wool", "minecraft:copper_
     result("Capacitor, 7", *capacitor("minecraft:terracotta")))
 PARTS["coil"] = shapeless(["#minecraft:wool", "minecraft:copper_ingot", "minecraft:iron_ingot"],
     result("Coil", *build([(copper, ring(MID) + [(0, MID, MID), (4, MID, MID)]), (IRON, [(MID, MID, MID)])])))
+# Two rings on a column of three iron cells, the middle bare so the rings never touch: the lower
+# pinned west, the upper east. Eighteen copper cells, two ingots; three iron cells, one ingot.
+PARTS["coupled_coils"] = shapeless(["#minecraft:wool", "minecraft:copper_ingot", "minecraft:copper_ingot", "minecraft:iron_ingot"],
+    result("Coupled Coils", *build([(copper, ring(1) + [(0, 1, MID)]), (copper, ring(3) + [(4, 3, MID)]),
+        (IRON, [(MID, y, MID) for y in (1, 2, 3)])])))
 
 
 def main():
