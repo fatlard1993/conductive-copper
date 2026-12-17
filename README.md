@@ -92,6 +92,8 @@ Join a charged capacitor's plates, with copper or with lines that meet, and it e
 
 **Coil.** Ring an iron block with copper on all four sides, corners or not, and it becomes a coil, which resists change. A signal reaching the ring from outside builds up in it over a second or two rather than at once, and when the signal is cut the coil keeps the line beyond it live a moment longer while its current dies away. Stack rings up a column of iron for more turns, and both take longer. The ring is not a wire: nothing crosses it as copper, it only passes on its current. Cut a live coil's feed to nothing and it kicks back: a spark crackles round the ring, and its lines get full strength for a moment before its current dies away, as the collapsing field of a real coil throws a spike. A coil only shapes a signal in time, and never heats, smelts or powers anything.
 
+**Transformer.** Two coils on one column of iron blocks, a bare iron block between their rings so the two lines never touch, are a transformer. Only change crosses the shared iron: when what feeds one coil changes, the other's lines get a short pulse of the size of the change, scaled by their turns, so one turn feeding two doubles it and two feeding one halves it. A steady signal does not cross at all. Turning a lever on or off on one line is a pulse on the other, with no wire between them.
+
 **Quartz.** Quartz is piezoelectric, and amethyst, a quartz too, shares all of it.
 
 - **Pressure sensor.** A quartz block or an amethyst block gives the copper touching it a short pulse when it is squeezed: 15 when a creature steps on it, 4 when something lighter lands on it, 15 when a piston moves it. Sneak across and it feels nothing. A doormat that rings a bell, or a piston that reports its own stroke.

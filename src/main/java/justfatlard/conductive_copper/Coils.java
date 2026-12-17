@@ -33,7 +33,9 @@ import java.util.WeakHashMap;
  * goes with its chunk, and is found again, empty, when the chunk loads.
  *
  * <p>Cut a live coil's feed to nothing and it kicks back: a spark, and a moment of full strength on
- * its lines before its current dies away.
+ * its lines before its current dies away. Two coils on one column of iron blocks are a transformer:
+ * a change in what feeds either one crosses to the other as a pulse, scaled by their turns, while a
+ * steady signal does not cross at all.
  */
 public final class Coils {
 	private Coils() {}
@@ -44,8 +46,10 @@ public final class Coils {
 	/** Ticks per turn for it to die most of the way. */
 	private static final int FALL_TIME = 10;
 	private static final int STEP = 2;
-	/** How long a kick lasts, in ticks. */
-	private static final int KICK_TICKS = 4;
+	/** How long a kick and a transformer's pulse last, in ticks. */
+	private static final int KICK_TICKS = 4, PULSE_TICKS = 6;
+	/** How far up and down a column of iron a transformer's coils may be from each other. */
+	private static final int MAX_COLUMN = 32;
 
 	public static final class Coil {
 		final BlockPos core;
@@ -55,6 +59,7 @@ public final class Coils {
 		int shown;
 		int lastFeed;
 		int induced, inducedTicks;
+		final List<Coil> coupled = new ArrayList<>();
 
 		Coil(BlockPos core) {
 			this.core = core;
@@ -145,7 +150,11 @@ public final class Coils {
 	public static void tick(ServerLevel level) {
 		World w = world(level);
 		// Gone with its chunk: let go, and found again when the chunk loads.
-		w.all.stream().filter(coil -> !ConductiveCopper.loaded(level, coil.core)).toList().forEach(w::remove);
+		List<Coil> gone = w.all.stream().filter(coil -> !ConductiveCopper.loaded(level, coil.core)).toList();
+		if (!gone.isEmpty()) {
+			gone.forEach(w::remove);
+			couple(level, w);
+		}
 		if (!w.dirty.isEmpty()) rebuild(level, w);
 		if (w.all.isEmpty() || level.getGameTime() % STEP != 0) return;
 
@@ -159,6 +168,9 @@ public final class Coils {
 			}
 			if (coil.inducedTicks > 0) coil.inducedTicks -= STEP;
 			if (feed != coil.lastFeed) {
+				// Only a change crosses the shared iron, by the ratio of the turns.
+				int change = Math.abs(feed - coil.lastFeed);
+				for (Coil other : coil.coupled) other.induce(Math.min(15, Math.round((float) change * other.turns / coil.turns)), PULSE_TICKS);
 				if (feed == 0 && coil.current >= 1) kick(level, coil);
 				coil.lastFeed = feed;
 			}
@@ -167,6 +179,10 @@ public final class Coils {
 			} else if (coil.current > 0) {
 				coil.current = Math.max(feed, coil.current - coil.current * STEP / (FALL_TIME * coil.turns) - 0.01f);
 			}
+		}
+		// Apart, since a coil can be pulsed by one stepped after it.
+		for (Coil coil : new ArrayList<>(w.all)) {
+			if (!ConductiveCopper.loaded(level, coil.core)) continue;
 			if (coil.level() != coil.shown) {
 				coil.shown = coil.level();
 				wakeAround(level, coil);
@@ -183,6 +199,24 @@ public final class Coils {
 		level.playSound(null, coil.core, SoundEvents.FIREWORK_ROCKET_TWINKLE, SoundSource.BLOCKS, 1.0f, 1.2f);
 	}
 
+	/** Coils on the same column of iron blocks as each other share a core: a transformer. */
+	private static void couple(ServerLevel level, World w) {
+		Map<BlockPos, Coil> byCore = new HashMap<>();
+		for (Coil coil : w.all) {
+			coil.coupled.clear();
+			byCore.put(coil.core, coil);
+		}
+		for (Coil coil : w.all) {
+			for (int way : new int[] {-1, 1}) {
+				BlockPos at = way < 0 ? coil.core.below() : coil.core.above(coil.turns);
+				for (int i = 0; i < MAX_COLUMN && iron(level, at); i++) {
+					Coil other = byCore.get(at);
+					if (other != null && other != coil && !coil.coupled.contains(other)) coil.coupled.add(other);
+					at = at.relative(way < 0 ? Direction.DOWN : Direction.UP);
+				}
+			}
+		}
+	}
 
 	/** Every line touching the ring, which a wake from the ring itself would not reach past the wall. */
 	private static void wakeAround(ServerLevel level, Coil coil) {
@@ -230,6 +264,7 @@ public final class Coils {
 			w.add(coil);
 			wakeAround(level, coil);
 		}
+		couple(level, w);
 	}
 
 	private static boolean iron(Level level, BlockPos pos) {

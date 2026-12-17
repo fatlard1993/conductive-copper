@@ -17,6 +17,9 @@ import net.minecraft.world.level.block.state.BlockState;
  *
  * <ul>
  * <li>Kick: a coil fed 9, its feed cut, gives its far line full strength a moment.
+ * <li>Transformer: two coils on one column of iron, an unringed iron block between them. Feeding
+ * the lower one pulses the upper one's line, a steady feed leaves it dark, cutting it pulses again;
+ * a lower coil of one turn fed 6 pulses an upper coil of two turns 12.
  * </ul>
  *
  * <p>Full level only.
@@ -36,7 +39,7 @@ public final class CoilRoles implements FabricClientGameTest {
 			connection.waitForChunksRender();
 			BlockPos spawn = server.computeOnServer(s -> connection.getServerPlayer().blockPosition());
 			BlockPos origin = new BlockPos(spawn.getX() - 10, 200, spawn.getZ() - 10);
-			BlockPos kick = origin;
+			BlockPos kick = origin, pair = origin.south(5), ratio = origin.south(10);
 
 			server.runOnServer(s -> {
 				ServerLevel level = s.overworld();
@@ -49,6 +52,21 @@ public final class CoilRoles implements FabricClientGameTest {
 				coil(level, kick.east(4));
 				level.setBlockAndUpdate(kick.east(6), COPPER);
 
+				// Transformer: one turn below, a bare iron between, one turn above, fed at the bottom.
+				coil(level, pair.east(4));
+				level.setBlockAndUpdate(pair.east(4).above(), IRON);
+				coil(level, pair.east(4).above(2));
+				level.setBlockAndUpdate(pair.east(2), COPPER);
+				level.setBlockAndUpdate(pair.east(6).above(2), COPPER);
+
+				// The same, two turns above, fed 6 through three oxidized copper.
+				coil(level, ratio.east(4));
+				level.setBlockAndUpdate(ratio.east(4).above(), IRON);
+				coil(level, ratio.east(4).above(2));
+				coil(level, ratio.east(4).above(3));
+				for (int i = 0; i <= 2; i++) level.setBlockAndUpdate(ratio.east(i), OXIDIZED);
+				level.setBlockAndUpdate(ratio.east(6).above(2), COPPER);
+
 			});
 			context.waitTicks(10);
 
@@ -60,6 +78,22 @@ public final class CoilRoles implements FabricClientGameTest {
 			server.runOnServer(s -> s.overworld().setBlockAndUpdate(kick, Blocks.STONE.defaultBlockState()));
 			int spike = peak(context, server, kick.east(6), 10);
 			check(spike == 15, "a coil whose feed was cut kicked its line only to " + spike);
+
+			// Transformer.
+			BlockPos upper = pair.east(6).above(2);
+			check(signal(server, upper) == 0, "the upper coil's line was live before anything fed the lower");
+			server.runOnServer(s -> s.overworld().setBlockAndUpdate(pair.east(1), Blocks.REDSTONE_BLOCK.defaultBlockState()));
+			int on = peak(context, server, upper, 12);
+			check(on >= 14, "feeding the lower coil pulsed the upper one's line only to " + on);
+			context.waitTicks(60);
+			check(signal(server, upper) == 0, "a steady feed crossed the shared iron: " + signal(server, upper));
+			server.runOnServer(s -> s.overworld().setBlockAndUpdate(pair.east(1), Blocks.STONE.defaultBlockState()));
+			int off = peak(context, server, upper, 12);
+			check(off >= 14, "cutting the lower coil's feed pulsed the upper one's line only to " + off);
+
+			server.runOnServer(s -> s.overworld().setBlockAndUpdate(ratio.west(), Blocks.REDSTONE_BLOCK.defaultBlockState()));
+			int stepped = peak(context, server, ratio.east(6).above(2), 12);
+			check(stepped == 12, "a change of 6 on one turn gave two turns " + stepped + ", not 12");
 
 		}
 		context.waitTicks(10);
