@@ -25,9 +25,14 @@ import java.util.WeakHashMap;
  * Minicraft's miniatures in a line: a miniature is not a conductor of its own but the copper built
  * inside it. Each face's pins are the conductor cells on that face, and a signal crosses from one
  * face to another along the cheapest path of touching conductor cells, each cell costing its
- * block's resistance shrunk to its size. Two paths that never touch inside are two lines through
+ * block's resistance shrunk to its size. Two cores that never touch inside are two lines through
  * one block, so a crossover is just copper built that way, and wool around the copper is what
  * keeps the pins to the ends of a wire. A chip's cells are only its look, so it carries nothing.
+ *
+ * <p>A full conductor beside a face meets every pin on it. Two miniatures face to face meet core
+ * to core by the colour of the wool wrapping each, wherever on the face the pins are, so a cable
+ * of four cores in four colours carries four signals through any run of miniatures, and a
+ * miniature whose cores part to different faces breaks them out again.
  *
  * <p>The cells are read once per version of the miniature; a miniature placed, broken or rebuilt
  * wakes the lines beside it on the next tick, once its cells are there to read. Heat does not
@@ -43,7 +48,18 @@ public final class Miniatures {
 	/** A way out of a miniature: the block past the face it leaves by, and what the crossing costs. */
 	public record Exit(BlockPos beyond, Direction face, int cost) {}
 
-	private record Table(long version, int[][] cost) {}
+	/** One core: the wool colour it is wrapped in, or null, and its crossing costs, face to face. */
+	public record Core(Block colour, int[][] cost) {
+		boolean pins(Direction face) {
+			for (int c : cost[face.ordinal()]) if (c >= 0) return true;
+			return false;
+		}
+	}
+
+	private record Table(long version, List<Core> cores) {}
+
+	/** Past this many cores walked through, a run of miniatures is cut short. */
+	private static final int MAX_CORES = 256;
 
 	private static final Map<Level, Map<BlockPos, Table>> TABLES = new WeakHashMap<>();
 	private static final Map<Level, Set<BlockPos>> PENDING = new WeakHashMap<>();
@@ -56,36 +72,69 @@ public final class Miniatures {
 		return state.is(block);
 	}
 
-	/** Where a signal entering this miniature by face {@code in} can come out, and at what cost. */
+	/**
+	 * Where a signal entering this miniature by face {@code in} from a full block can come out, and
+	 * at what cost: the full blocks past the faces its cores reach, through any run of miniatures
+	 * after it, core meeting core by colour.
+	 */
 	public static List<Exit> exits(Level level, BlockPos pos, Direction in) {
-		int[][] cost = costs(level, pos);
-		if (cost == null) return List.of();
+		record Visit(BlockPos pos, int core) {}
+		record Step(BlockPos pos, int core, Direction in, int cost) {}
 		List<Exit> exits = new ArrayList<>(2);
-		for (Direction out : Direction.values()) {
-			int c = cost[in.ordinal()][out.ordinal()];
-			if (out != in && c >= 0) exits.add(new Exit(pos.relative(out), out, c));
+		Map<Visit, Integer> best = new HashMap<>();
+		java.util.PriorityQueue<Step> queue = new java.util.PriorityQueue<>((a, b) -> Integer.compare(a.cost(), b.cost()));
+		List<Core> first = cores(level, pos);
+		for (int i = 0; i < first.size(); i++) {
+			if (first.get(i).pins(in)) queue.add(new Step(pos.immutable(), i, in, 0));
+		}
+		Map<BlockPos, Integer> out = new HashMap<>();
+		while (!queue.isEmpty() && best.size() < MAX_CORES) {
+			Step step = queue.poll();
+			Visit key = new Visit(step.pos(), step.core());
+			if (best.containsKey(key)) continue;
+			best.put(key, step.cost());
+			Core core = cores(level, step.pos()).get(step.core());
+			for (Direction face : Direction.values()) {
+				int c = core.cost()[step.in().ordinal()][face.ordinal()];
+				if (face == step.in() || c < 0) continue;
+				BlockPos beyond = step.pos().relative(face);
+				int total = step.cost() + c;
+				if (ConductiveCopper.loaded(level, beyond) && is(level.getBlockState(beyond))) {
+					List<Core> next = cores(level, beyond);
+					for (int i = 0; i < next.size(); i++) {
+						Core other = next.get(i);
+						if (other.pins(face.getOpposite()) && java.util.Objects.equals(other.colour(), core.colour())) {
+							queue.add(new Step(beyond, i, face.getOpposite(), total));
+						}
+					}
+				} else if (total < out.getOrDefault(beyond, Integer.MAX_VALUE)) {
+					out.put(beyond, total);
+					exits.removeIf(exit -> exit.beyond().equals(beyond));
+					exits.add(new Exit(beyond, face, total));
+				}
+			}
 		}
 		return exits;
 	}
 
-	private static int[][] costs(Level level, BlockPos pos) {
-		if (level.isClientSide()) return null;
+	private static List<Core> cores(Level level, BlockPos pos) {
+		if (level.isClientSide()) return List.of();
 		long version = MinicraftCells.version(level, pos);
-		if (version == Long.MIN_VALUE) return null;
+		if (version == Long.MIN_VALUE) return List.of();
 		Map<BlockPos, Table> tables;
 		synchronized (TABLES) {
 			tables = TABLES.computeIfAbsent(level, l -> new HashMap<>());
 			Table known = tables.get(pos);
-			if (known != null && known.version() == version) return known.cost();
+			if (known != null && known.version() == version) return known.cores();
 		}
-		int[][] cost = MinicraftCells.costs(level, pos);
+		List<Core> cores = MinicraftCells.cores(level, pos);
 		synchronized (TABLES) {
-			tables.put(pos.immutable(), new Table(version, cost));
+			tables.put(pos.immutable(), new Table(version, cores));
 		}
 		synchronized (KNOWN) {
 			KNOWN.computeIfAbsent(level, l -> new HashMap<>()).put(pos.immutable(), version);
 		}
-		return cost;
+		return cores;
 	}
 
 	/** A block changed: a miniature come or gone wakes the lines beside it once its cells can be read. */
@@ -128,9 +177,19 @@ public final class Miniatures {
 				Map<BlockPos, Table> tables = TABLES.get(level);
 				if (tables != null) tables.remove(pos);
 			}
+			Set<BlockPos> lines = new HashSet<>();
 			for (Direction dir : Direction.values()) {
 				BlockPos next = pos.relative(dir);
-				if (ConductiveCopper.loaded(level, next) && ConductiveCopper.isConductor(level.getBlockState(next))) NetworkWake.wake(level, next);
+				if (!ConductiveCopper.loaded(level, next)) continue;
+				BlockState state = level.getBlockState(next);
+				if (ConductiveCopper.isConductor(state)) lines.add(next);
+				// A neighbour that is itself a miniature: the lines past the run it starts.
+				if (is(state)) for (Direction in : Direction.values()) {
+					for (Exit exit : exits(level, next, in)) lines.add(exit.beyond());
+				}
+			}
+			for (BlockPos line : lines) {
+				if (ConductiveCopper.loaded(level, line) && ConductiveCopper.isConductor(level.getBlockState(line))) NetworkWake.wake(level, line);
 			}
 		}
 	}

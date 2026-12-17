@@ -5,10 +5,17 @@ import justfatlard.minicraft.MiniatureBlockEntity;
 import justfatlard.minicraft.api.MinicraftApi;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
+import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.PriorityQueue;
 
@@ -22,56 +29,100 @@ final class MinicraftCells {
 	}
 
 	/**
-	 * What a signal pays to cross from each face to each other face, -1 where no conductor cells
-	 * join them: the cheapest path of face-touching conductor cells, each costing its block's
-	 * resistance, the sum shrunk by the grid's size and rounded.
+	 * The miniature's cores: each set of touching conductor cells, the wool colour wrapping it, and
+	 * what a signal pays to cross it from each face to each other face, -1 where the core has no
+	 * pins on both. A crossing costs the cheapest path through the core's cells, each costing its
+	 * block's resistance, the sum shrunk by the grid's size and rounded.
 	 */
-	static int[][] costs(Level level, BlockPos pos) {
-		int[][] cost = new int[6][6];
-		for (int[] row : cost) Arrays.fill(row, -1);
+	static List<Miniatures.Core> cores(Level level, BlockPos pos) {
 		Optional<MinicraftApi.Cells> read = MinicraftApi.cells(level, pos);
-		if (read.isEmpty() || read.get().chip()) return cost;
+		if (read.isEmpty() || read.get().chip()) return List.of();
 		MinicraftApi.Cells cells = read.get();
 		int n = cells.size();
 
-		int[] price = new int[n * n * n];
+		BlockState[] state = new BlockState[n * n * n];
+		int[] price = new int[state.length];
 		for (int y = 0; y < n; y++) for (int z = 0; z < n; z++) for (int x = 0; x < n; x++) {
-			price[(y * n + z) * n + x] = price(cells.at(x, y, z));
+			int i = (y * n + z) * n + x;
+			state[i] = cells.at(x, y, z);
+			price[i] = price(state[i]);
 		}
 
+		int[] core = new int[state.length];
+		Arrays.fill(core, -1);
+		List<Miniatures.Core> cores = new ArrayList<>();
+		for (int seed = 0; seed < state.length; seed++) {
+			if (price[seed] < 0 || core[seed] >= 0) continue;
+			int id = cores.size();
+			List<Integer> members = new ArrayList<>();
+			Map<Block, Integer> wrap = new HashMap<>();
+			ArrayDeque<Integer> frontier = new ArrayDeque<>();
+			core[seed] = id;
+			frontier.add(seed);
+			while (!frontier.isEmpty()) {
+				int i = frontier.poll();
+				members.add(i);
+				for (Direction dir : Direction.values()) {
+					int next = step(i, n, dir);
+					if (next < 0) continue;
+					if (price[next] >= 0) {
+						if (core[next] < 0) {
+							core[next] = id;
+							frontier.add(next);
+						}
+					} else if (state[next].is(BlockTags.WOOL)) {
+						wrap.merge(state[next].getBlock(), 1, Integer::sum);
+					}
+				}
+			}
+			Block colour = wrap.entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey).orElse(null);
+			cores.add(new Miniatures.Core(colour, crossings(members, price, n)));
+		}
+		return cores;
+	}
+
+	private static int[][] crossings(List<Integer> members, int[] price, int n) {
+		int[][] cost = new int[6][6];
+		for (int[] row : cost) Arrays.fill(row, -1);
 		for (Direction in : Direction.values()) {
-			int[] dist = new int[price.length];
-			Arrays.fill(dist, Integer.MAX_VALUE);
+			Map<Integer, Integer> dist = new HashMap<>();
 			PriorityQueue<int[]> queue = new PriorityQueue<>((a, b) -> Integer.compare(a[1], b[1]));
-			for (int i = 0; i < price.length; i++) {
-				if (price[i] >= 0 && onFace(i, n, in)) {
-					dist[i] = price[i];
+			for (int i : members) {
+				if (onFace(i, n, in)) {
+					dist.put(i, price[i]);
 					queue.add(new int[] {i, price[i]});
 				}
 			}
+			if (queue.isEmpty()) continue;
 			while (!queue.isEmpty()) {
 				int[] at = queue.poll();
-				if (at[1] > dist[at[0]]) continue;
-				int x = at[0] % n, z = (at[0] / n) % n, y = at[0] / (n * n);
+				if (at[1] > dist.get(at[0])) continue;
 				for (Direction dir : Direction.values()) {
-					int nx = x + dir.getStepX(), ny = y + dir.getStepY(), nz = z + dir.getStepZ();
-					if (nx < 0 || ny < 0 || nz < 0 || nx >= n || ny >= n || nz >= n) continue;
-					int next = (ny * n + nz) * n + nx;
-					if (price[next] < 0 || at[1] + price[next] >= dist[next]) continue;
-					dist[next] = at[1] + price[next];
-					queue.add(new int[] {next, dist[next]});
+					int next = step(at[0], n, dir);
+					if (next < 0 || price[next] < 0) continue;
+					int through = at[1] + price[next];
+					if (through >= dist.getOrDefault(next, Integer.MAX_VALUE)) continue;
+					dist.put(next, through);
+					queue.add(new int[] {next, through});
 				}
 			}
 			for (Direction out : Direction.values()) {
 				if (out == in) continue;
 				int best = Integer.MAX_VALUE;
-				for (int i = 0; i < price.length; i++) {
-					if (dist[i] != Integer.MAX_VALUE && onFace(i, n, out)) best = Math.min(best, dist[i]);
+				for (Map.Entry<Integer, Integer> reached : dist.entrySet()) {
+					if (onFace(reached.getKey(), n, out)) best = Math.min(best, reached.getValue());
 				}
 				if (best != Integer.MAX_VALUE) cost[in.ordinal()][out.ordinal()] = Math.round((float) best / n);
 			}
 		}
 		return cost;
+	}
+
+	/** The cell one step from cell {@code i} in this direction, or -1 past the grid. */
+	private static int step(int i, int n, Direction dir) {
+		int x = i % n + dir.getStepX(), z = (i / n) % n + dir.getStepZ(), y = i / (n * n) + dir.getStepY();
+		if (x < 0 || y < 0 || z < 0 || x >= n || y >= n || z >= n) return -1;
+		return (y * n + z) * n + x;
 	}
 
 	/** A cell's resistance, or -1 if it carries nothing. A diode needs a whole block to point. */
