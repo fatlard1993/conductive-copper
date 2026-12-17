@@ -1,0 +1,28 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "minicraft-justfatlard"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "group": "conductive_copper_parts",
+  "pattern": [
+    "CWC",
+    " C "
+  ],
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "W": "#minecraft:wool"
+  },
+  "result": {
+    "id": "minicraft-justfatlard:miniature",
+    "components": {
+      "minecraft:custom_data": "{miniature:{n:5,palette:[\"minecraft:white_wool\",\"minecraft:copper_block\"],cells:[B;1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,2b,1b,1b,1b,1b,2b,1b,1b,2b,2b,2b,2b,2b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b]}}",
+      "minecraft:item_name": "Insulated Tee"
+    }
+  }
+}

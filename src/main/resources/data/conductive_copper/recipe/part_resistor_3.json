@@ -1,0 +1,24 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "minicraft-justfatlard"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "group": "conductive_copper_parts",
+  "ingredients": [
+    "#minecraft:wool",
+    "minecraft:iron_bars"
+  ],
+  "result": {
+    "id": "minicraft-justfatlard:miniature",
+    "components": {
+      "minecraft:custom_data": "{miniature:{n:5,palette:[\"minecraft:white_wool\",{id:\"minecraft:iron_bars\",properties:{east:\"true\",north:\"false\",south:\"false\",waterlogged:\"false\",west:\"true\"}}],cells:[B;1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,2b,2b,2b,2b,2b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b,1b]}}",
+      "minecraft:item_name": "Resistor, 3"
+    }
+  }
+}
