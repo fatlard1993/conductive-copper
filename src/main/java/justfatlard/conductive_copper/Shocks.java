@@ -15,7 +15,8 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * A wet creature touching a live conductor is hurt by it: standing on powered copper in the rain
- * or with its feet in water, or swimming in water that carries a signal.
+ * or with its feet in water, or swimming in water that carries a signal. A frog is the exception;
+ * it only twitches ({@link Frogs}).
  *
  * <p>Wet is the game's own wet, in water or rain, so a dry mob crosses a live floor unharmed and
  * a carpet laid over it keeps everyone off the copper. A bubble column carries a signal as water
@@ -48,7 +49,7 @@ public final class Shocks {
 	public static void tick(LivingEntity entity) {
 		if (!(entity.level() instanceof ServerLevel level)) return;
 		if ((entity.tickCount + entity.getId()) % EVERY != 0) return;
-		if (entity.isSpectator() || !entity.isInWaterOrRain()) return;
+		if (entity.isSpectator() || !entity.isInWaterOrRain() || Frogs.isFrog(entity)) return;
 
 		int strength = 0;
 		BlockPos feet = entity.blockPosition();
