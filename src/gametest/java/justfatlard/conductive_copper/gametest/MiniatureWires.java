@@ -24,6 +24,7 @@ import java.util.List;
  * from the copper at one pin to the copper at another and nowhere else. A straight wire, an elbow,
  * an elbow up, a T, a cross, and a crossover whose two lines pass without meeting; an iron core is
  * a resistor; a lightning rod in a core is a diode, passing a signal only from its base to its tip;
+ * an iron chain in a core is a fuse, which lightning blows, leaving the part open;
  * a miniature of wool alone carries nothing, and a wire broken goes dark.
  *
  * <p>Full level only.
@@ -47,7 +48,7 @@ public final class MiniatureWires implements FabricClientGameTest {
 
 			server.runOnServer(s -> {
 				ServerLevel level = s.overworld();
-				for (int x = -2; x <= 12; x++) for (int z = -4; z <= 52; z++) for (int y = -1; y <= 4; y++) {
+				for (int x = -2; x <= 12; x++) for (int z = -4; z <= 56; z++) for (int y = -1; y <= 4; y++) {
 					level.setBlockAndUpdate(origin.offset(x, y, z), (y == -1 ? Blocks.STONE : Blocks.AIR).defaultBlockState());
 				}
 			});
@@ -135,6 +136,34 @@ public final class MiniatureWires implements FabricClientGameTest {
 			check("2 separate lines".equals(labels[3]), "a crossover reads \"" + labels[3] + "\"");
 			check(labels[4] == null, "a miniature of wool reads \"" + labels[4] + "\"");
 
+			// A fuse: an iron chain cell in a copper core, on a line with a lightning rod and no ground.
+			BlockPos fuse = origin.offset(2, 0, 52);
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				place(level, fuse, withCell(Blocks.IRON_CHAIN.defaultBlockState().setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, Direction.Axis.X)));
+				level.setBlockAndUpdate(fuse.west(), copper());
+				level.setBlockAndUpdate(fuse.west().above(), Blocks.LIGHTNING_ROD.waxed().unaffected().defaultBlockState());
+				level.setBlockAndUpdate(fuse.east(), copper());
+				level.setBlockAndUpdate(fuse.east(2), Blocks.REDSTONE_LAMP.defaultBlockState());
+				level.setBlockAndUpdate(fuse.west(2), Blocks.REDSTONE_BLOCK.defaultBlockState());
+			});
+			context.waitTicks(SETTLE);
+			check(lit(server, fuse.east(2)), "a whole fuse did not carry the signal");
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				BlockState rod = level.getBlockState(fuse.west().above());
+				((net.minecraft.world.level.block.LightningRodBlock) rod.getBlock()).onLightningStrike(rod, level, fuse.west().above());
+			});
+			context.waitTicks(SETTLE + 2);
+			int chains = server.computeOnServer(s -> {
+				justfatlard.minicraft.api.MinicraftApi.Cells cells = justfatlard.minicraft.api.MinicraftApi.cells(s.overworld(), fuse).orElseThrow();
+				int count = 0;
+				for (int x = 0; x < N; x++) for (int y = 0; y < N; y++) for (int z = 0; z < N; z++) if (cells.at(x, y, z).is(Blocks.IRON_CHAIN)) count++;
+				return count;
+			});
+			check(chains == 0, "lightning left " + chains + " chain cells in the fuse");
+			check(!lit(server, fuse.east(2)), "a blown fuse still carried the signal");
+
 			// A wire broken: the lamp past it goes dark.
 			server.runOnServer(s -> s.overworld().setBlockAndUpdate(straight, Blocks.AIR.defaultBlockState()));
 			context.waitTicks(SETTLE);
@@ -163,6 +192,15 @@ public final class MiniatureWires implements FabricClientGameTest {
 		}
 		BlockState fill = core == null ? Blocks.WOOL.white().defaultBlockState() : core;
 		return new Miniature(N, List.of(Blocks.WOOL.white().defaultBlockState(), fill), cells).toItem();
+	}
+
+	/** A copper core west to east, wool around it, with this cell in the middle. */
+	private static ItemStack withCell(BlockState middle) {
+		byte[] cells = new byte[N * N * N];
+		java.util.Arrays.fill(cells, (byte) 1);
+		for (int x = 0; x < N; x++) cells[(MID * N + MID) * N + x] = 2;
+		cells[(MID * N + MID) * N + MID] = 3;
+		return new Miniature(N, List.of(Blocks.WOOL.white().defaultBlockState(), copper(), middle), cells).toItem();
 	}
 
 	/** A copper core west to east, wool around it, with a lightning rod cell in the middle pointing east. */

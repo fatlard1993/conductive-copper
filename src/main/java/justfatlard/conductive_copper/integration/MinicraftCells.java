@@ -23,6 +23,11 @@ import java.util.PriorityQueue;
 final class MinicraftCells {
 	private MinicraftCells() {}
 
+	/** Clears every iron chain cell from the miniature: its fuse blown. How many went. */
+	static int blow(net.minecraft.server.level.ServerLevel level, BlockPos pos) {
+		return MinicraftApi.removeCells(level, pos, state -> state.is(net.minecraft.world.level.block.Blocks.IRON_CHAIN));
+	}
+
 	/** The miniature's version, or {@code Long.MIN_VALUE} if no miniature stands here. */
 	static long version(Level level, BlockPos pos) {
 		return level.getBlockEntity(pos) instanceof MiniatureBlockEntity miniature ? miniature.version() : Long.MIN_VALUE;
@@ -76,11 +81,12 @@ final class MinicraftCells {
 				}
 			}
 			Block colour = wrap.entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey).orElse(null);
+			boolean fuse = members.stream().anyMatch(i -> state[i].is(net.minecraft.world.level.block.Blocks.IRON_CHAIN));
 			boolean[] pins = new boolean[6];
 			for (int i : members) for (Direction face : Direction.values()) {
 				if (onFace(i, n, face) && ConductiveCopper.isConductor(state[i], face)) pins[face.ordinal()] = true;
 			}
-			cores.add(new Miniatures.Core(colour, pins, crossings(members, state, price, n)));
+			cores.add(new Miniatures.Core(colour, pins, fuse, crossings(members, state, price, n)));
 		}
 		return cores;
 	}

@@ -112,6 +112,7 @@ With Minicraft installed, a miniature carries a signal through whatever copper i
 - **Multi-core cable.** Several cores in one miniature, each wrapped in its own colour of wool. A full copper block beside a face meets every pin on it, but two miniatures face to face meet core to core by colour, wherever on the face the pins sit: a red core joins only the red core next to it. One block carries a bus of as many lines as you have colours, through any run of cable, and a miniature whose cores part to different faces breaks them out again.
 - **Resistor.** An iron core costs what iron does: a straight iron core across the block loses 3, as an iron chain would.
 - **Diode.** A lightning rod cell in a core is a diode, as a lightning rod block is: the signal passes from its base to its tip and never back.
+- **Fuse.** An iron chain cell in a core is a fuse: a surge that would blow an iron chain on the line blows it too, clearing the chain from the build. The part stays open, through any number of pickings up and placings down, until you rebuild it on the bench.
 
 The copper on either side has to meet the pins: a pin touches a conductor beside that face. A miniature of wool alone carries nothing, and a chip's cells are only its look, so a chip carries nothing either. Heat does not cross a miniature. Block Tip names a part as you look at it: "One way, west to east" for a diode, "Resistance 3" for a resistor, "Lossless" for a copper wire, or how many separate lines a cable carries.
 

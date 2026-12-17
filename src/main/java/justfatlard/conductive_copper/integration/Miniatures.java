@@ -32,7 +32,8 @@ import java.util.WeakHashMap;
  * <p>A full conductor beside a face meets every pin on it. Two miniatures face to face meet core
  * to core by the colour of the wool wrapping each, wherever on the face the pins are, so a cable
  * of four cores in four colours carries four signals through any run of miniatures, and a
- * miniature whose cores part to different faces breaks them out again.
+ * miniature whose cores part to different faces breaks them out again. A lightning rod cell is
+ * a diode and an iron chain cell a fuse, which a surge blows by clearing it from the build.
  *
  * <p>The cells are read once per version of the miniature; a miniature placed, broken or rebuilt
  * wakes the lines beside it on the next tick, once its cells are there to read. Heat does not
@@ -50,9 +51,10 @@ public final class Miniatures {
 
 	/**
 	 * One core: the wool colour it is wrapped in, or null, the faces it has pins on, and its
-	 * crossing costs, face to face, from the reader's side to the source's: one way through a rod.
+	 * crossing costs, face to face, from the reader's side to the source's: one way through a rod;
+	 * and whether an iron chain cell in it makes it a fuse.
 	 */
-	public record Core(Block colour, boolean[] pinFaces, int[][] cost) {
+	public record Core(Block colour, boolean[] pinFaces, boolean fuse, int[][] cost) {
 		boolean pins(Direction face) {
 			return pinFaces[face.ordinal()];
 		}
@@ -174,6 +176,33 @@ public final class Miniatures {
 			KNOWN.computeIfAbsent(level, l -> new HashMap<>()).put(pos.immutable(), version);
 		}
 		return cores;
+	}
+
+	/** Miniatures beside this line whose core facing it holds an iron chain cell: fuses a surge blows. */
+	public static List<BlockPos> fusesBeside(Level level, Set<BlockPos> line) {
+		if (!AVAILABLE) return List.of();
+		List<BlockPos> fuses = new ArrayList<>();
+		for (BlockPos pos : line) {
+			for (Direction dir : Direction.values()) {
+				BlockPos next = pos.relative(dir);
+				if (fuses.contains(next) || !ConductiveCopper.loaded(level, next) || !is(level.getBlockState(next))) continue;
+				for (Core core : cores(level, next)) {
+					if (core.fuse() && core.pins(dir.getOpposite())) {
+						fuses.add(next);
+						break;
+					}
+				}
+			}
+		}
+		return fuses;
+	}
+
+	/** Blows a miniature's fuse: its chain cells cleared, and the lines beside it woken next tick. */
+	public static void blow(ServerLevel level, BlockPos pos) {
+		if (MinicraftCells.blow(level, pos) == 0) return;
+		synchronized (PENDING) {
+			PENDING.computeIfAbsent(level, l -> new HashSet<>()).add(pos.immutable());
+		}
 	}
 
 	/** A block changed: a miniature come or gone wakes the lines beside it once its cells can be read. */

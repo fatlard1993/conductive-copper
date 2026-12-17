@@ -32,8 +32,9 @@ import java.util.Set;
  *   <li><b>Gapped:</b> one block of air lies between the line and the earth, or between it and
  *       another line that is grounded. A signal never crosses air, but a surge jumps it with a
  *       crackle and goes to ground: a spark gap, guarding the line without touching it.</li>
- *   <li><b>Fused:</b> the line has iron chains in it. Iron is a poor conductor, so it takes the
- *       heat: every chain in the line blows, and the line is open until it is mended.</li>
+ *   <li><b>Fused:</b> the line has iron chains in it, or a miniature in it is built with one. Iron
+ *       is a poor conductor, so it takes the heat: every chain in the line blows, and the line is
+ *       open until it is mended.</li>
  *   <li><b>Neither:</b> it arcs. Whatever stands on the line near the rod is shocked, and carpet
  *       laid over the copper may catch. An oxidized copper golem statue the arc touches loses a
  *       stage of oxidation, a jolt back toward life.</li>
@@ -75,7 +76,14 @@ public final class Surges {
 		for (BlockPos pos : line) {
 			if (level.getBlockState(pos).is(Blocks.IRON_CHAIN)) fuses.add(pos);
 		}
-		if (!fuses.isEmpty() && strength >= BLOWS) {
+		List<BlockPos> parts = justfatlard.conductive_copper.integration.Miniatures.fusesBeside(level, line);
+		if ((!fuses.isEmpty() || !parts.isEmpty()) && strength >= BLOWS) {
+			// A fuse built inside a miniature blows as a chain does, its chain cells gone from the build.
+			for (BlockPos part : parts) {
+				justfatlard.conductive_copper.integration.Miniatures.blow(level, part);
+				level.sendParticles(ParticleTypes.LAVA, part.getX() + 0.5, part.getY() + 0.5, part.getZ() + 0.5, 6, 0.2, 0.2, 0.2, 0);
+				level.playSound(null, part, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 1.0f, 1.6f);
+			}
 			for (BlockPos fuse : fuses) {
 				level.removeBlock(fuse, false);
 				level.sendParticles(ParticleTypes.LAVA, fuse.getX() + 0.5, fuse.getY() + 0.5, fuse.getZ() + 0.5, 6, 0.2, 0.2, 0.2, 0);
