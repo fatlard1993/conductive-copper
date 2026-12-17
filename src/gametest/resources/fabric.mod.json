@@ -23,7 +23,8 @@
 			"justfatlard.conductive_copper.gametest.QuartzParts",
 			"justfatlard.conductive_copper.gametest.FilamentLamp",
 			"justfatlard.conductive_copper.gametest.FrogMeter",
-			"justfatlard.conductive_copper.gametest.ArcLamp"
+			"justfatlard.conductive_copper.gametest.ArcLamp",
+			"justfatlard.conductive_copper.gametest.MiniatureWires"
 		]
 	},
 	"depends": {

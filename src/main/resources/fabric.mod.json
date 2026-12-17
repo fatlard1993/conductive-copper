@@ -33,7 +33,8 @@
 	"suggests": {
 		"village-quests-justfatlard": "*",
 		"block-tip": "*",
-		"mixed-slabs-justfatlard": "*"
+		"mixed-slabs-justfatlard": "*",
+		"minicraft-justfatlard": "*"
 	},
 	"custom": {
 		"modmenu": {

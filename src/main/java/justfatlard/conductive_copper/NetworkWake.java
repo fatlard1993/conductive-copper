@@ -92,6 +92,25 @@ public final class NetworkWake {
 
                 BlockState neighborState = world.getBlockState(neighborPos);
 
+                if (justfatlard.conductive_copper.integration.Miniatures.is(neighborState)) {
+                    // Through a miniature to the lines its copper joins this one to.
+                    for (justfatlard.conductive_copper.integration.Miniatures.Exit exit : justfatlard.conductive_copper.integration.Miniatures.exits(world, neighborPos, dir.getOpposite())) {
+                        if (!ConductiveCopper.loaded(world, exit.beyond())) {
+                            whole = false;
+                            continue;
+                        }
+                        BlockState beyondState = world.getBlockState(exit.beyond());
+                        if (!ConductiveCopper.isConductor(beyondState, exit.face().getOpposite())) continue;
+                        int beyondRun = ConductiveCopper.isSoft(beyondState) ? waterCost(world, exit.beyond(), beyondState) : 0;
+                        Integer had = waterRun.get(exit.beyond());
+                        if (beyondRun >= 15 || (had != null && had <= beyondRun)) continue;
+                        waterRun.put(exit.beyond(), beyondRun);
+                        toVisit.add(exit.beyond());
+                        if (listens(beyondState)) neighborsToUpdate.add(exit.beyond());
+                    }
+                    continue;
+                }
+
                 if (ConductiveCopper.isConductor(neighborState, dir.getOpposite())) {
                     if (!ConductiveCopper.touches(currentState, neighborState, dir)) continue;
 

@@ -48,6 +48,24 @@ dependencies {
 	}
 }
 
+// Optional: Minicraft, compile-only and never bundled. A miniature joins a line through the copper
+// built inside it, read through Minicraft's cell API behind an isModLoaded guard; the tests place
+// miniatures for real, so they load it too. By the version it declares, as the others are.
+dependencies {
+	def minicraftProperties = file("../minicraft/gradle.properties")
+	if (minicraftProperties.exists()) {
+		def version = new Properties().with { minicraftProperties.withInputStream { load(it) }; getProperty("mod_version").trim() }
+		def minicraftJar = file("../minicraft/build/libs/minicraft-justfatlard-${version}.jar")
+		if (!minicraftJar.exists()) {
+			throw new GradleException("${minicraftJar.name} is not built. Run `mc-build minicraft` first -" +
+				" this mod compiles against its cell API.")
+		}
+		compileOnly files(minicraftJar)
+		gametestCompileOnly files(minicraftJar)
+		gametestRuntimeOnly files(minicraftJar)
+	}
+}
+
 dependencies {
 	// Optional: block-tip integration, compile-only and never bundled. Resolved by the version
 	// block-tip declares rather than a version written down here, because Gradle never clears

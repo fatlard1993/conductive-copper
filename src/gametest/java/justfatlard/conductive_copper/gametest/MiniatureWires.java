@@ -1,0 +1,163 @@
+package justfatlard.conductive_copper.gametest;
+
+import justfatlard.conductive_copper.ConductiveCopper;
+import justfatlard.minicraft.Main;
+import justfatlard.minicraft.Miniature;
+import justfatlard.minicraft.MiniatureBlockEntity;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RedstoneLampBlock;
+import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.List;
+
+/**
+ * Insulated wires built as Minicraft miniatures: a copper core wrapped in wool, carrying a signal
+ * from the copper at one pin to the copper at another and nowhere else. A straight wire, an elbow,
+ * an elbow up, a T, a cross, and a crossover whose two lines pass without meeting; an iron core is
+ * a resistor; a miniature of wool alone carries nothing, and a wire broken goes dark.
+ *
+ * <p>Full level only.
+ */
+public final class MiniatureWires implements FabricClientGameTest {
+
+	private static final int N = 6;
+	private static final int MID = 2;
+	private static final int SETTLE = 10;
+
+	@Override
+	public void runTest(ClientGameTestContext context) {
+		if (!"full".equals(System.getProperty("pandorical.test.level", "smoke"))) return;
+
+		try (TestSingleplayerContext world = context.worldBuilder().create()) {
+			TestServerContext server = world.getServer();
+			TestServerConnection connection = world.getConnection();
+			connection.waitForChunksRender();
+			BlockPos spawn = server.computeOnServer(s -> connection.getServerPlayer().blockPosition());
+			BlockPos origin = new BlockPos(spawn.getX() - 12, 200, spawn.getZ() - 12);
+
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				for (int x = -2; x <= 12; x++) for (int z = -4; z <= 40; z++) for (int y = -1; y <= 4; y++) {
+					level.setBlockAndUpdate(origin.offset(x, y, z), (y == -1 ? Blocks.STONE : Blocks.AIR).defaultBlockState());
+				}
+			});
+			context.waitTicks(SETTLE);
+
+			// Each wire at x 2, fed from the west: redstone block, copper, the wire.
+			BlockPos straight = origin.offset(2, 0, 0), elbow = origin.offset(2, 0, 5), up = origin.offset(2, 0, 10),
+				tee = origin.offset(2, 0, 15), cross = origin.offset(2, 0, 20), over = origin.offset(2, 0, 25),
+				resistor = origin.offset(2, 0, 30), bare = origin.offset(2, 0, 35);
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				place(level, straight, wire(Blocks.COPPER_BLOCK.waxed().unaffected().defaultBlockState(), Direction.WEST, Direction.EAST));
+				place(level, elbow, wire(copper(), Direction.WEST, Direction.NORTH));
+				place(level, up, wire(copper(), Direction.WEST, Direction.UP));
+				place(level, tee, wire(copper(), Direction.WEST, Direction.EAST, Direction.NORTH));
+				place(level, cross, wire(copper(), Direction.WEST, Direction.EAST, Direction.NORTH, Direction.SOUTH));
+				place(level, over, crossover());
+				place(level, resistor, wire(Blocks.IRON_BARS.defaultBlockState(), Direction.WEST, Direction.EAST));
+				place(level, bare, wire(null));
+				for (BlockPos wire : List.of(straight, elbow, up, tee, cross, over, resistor, bare)) {
+					for (Direction dir : Direction.values()) {
+						if (dir == Direction.DOWN) continue;
+						level.setBlockAndUpdate(wire.relative(dir), copper());
+						if (dir != Direction.WEST) level.setBlockAndUpdate(wire.relative(dir, 2), Blocks.REDSTONE_LAMP.defaultBlockState());
+					}
+				}
+				// Fed last, so the walk meets every wire whole.
+				for (BlockPos wire : List.of(straight, elbow, up, tee, cross, over, resistor, bare)) {
+					level.setBlockAndUpdate(wire.west(2), Blocks.REDSTONE_BLOCK.defaultBlockState());
+				}
+			});
+			context.waitTicks(SETTLE);
+
+			check(lit(server, straight.east(2)), "a straight wire carried nothing west to east");
+			check(!lit(server, straight.north(2)) && !lit(server, straight.above(2)), "a straight wire leaked out of its sides");
+			check(lit(server, elbow.north(2)) && !lit(server, elbow.east(2)), "an elbow from west to north was not one");
+			check(lit(server, up.above(2)) && !lit(server, up.east(2)), "an elbow from west up was not one");
+			check(lit(server, tee.east(2)) && lit(server, tee.north(2)) && !lit(server, tee.south(2)), "a T did not split west to east and north alone");
+			check(lit(server, cross.east(2)) && lit(server, cross.north(2)) && lit(server, cross.south(2)) && !lit(server, cross.above(2)), "a cross did not split four ways flat");
+			check(lit(server, over.east(2)), "the west-east line of a crossover carried nothing");
+			check(!lit(server, over.south(2)) && !lit(server, over.north(2)), "a crossover joined its two lines");
+			check(!lit(server, bare.east(2)), "a miniature of wool alone carried a signal");
+
+			int copperWire = signal(server, straight.east()), ironWire = signal(server, resistor.east());
+			check(ironWire == copperWire - ConductiveCopper.IRON, "past an iron-cored wire the signal was " + ironWire + ", not " + (copperWire - ConductiveCopper.IRON));
+
+			// The crossover's other line, fed from the north, reaches the south and still not the east.
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				level.setBlockAndUpdate(over.west(2), Blocks.STONE.defaultBlockState());
+				level.setBlockAndUpdate(over.north(2), Blocks.REDSTONE_BLOCK.defaultBlockState());
+			});
+			context.waitTicks(SETTLE);
+			check(lit(server, over.south(2)), "the north-south line of a crossover carried nothing");
+			check(!lit(server, over.east(2)), "a crossover fed from the north lit its west-east line");
+
+			// A wire broken: the lamp past it goes dark.
+			server.runOnServer(s -> s.overworld().setBlockAndUpdate(straight, Blocks.AIR.defaultBlockState()));
+			context.waitTicks(SETTLE);
+			check(!lit(server, straight.east(2)), "a lamp past a broken wire stayed lit");
+		}
+		context.waitTicks(10);
+	}
+
+	private static BlockState copper() {
+		return Blocks.COPPER_BLOCK.waxed().unaffected().defaultBlockState();
+	}
+
+	/**
+	 * Wool through and through, with a core of {@code core} from the middle out to each of these
+	 * faces, ending on it: the pins. Null for no core.
+	 */
+	private static ItemStack wire(BlockState core, Direction... pins) {
+		byte[] cells = new byte[N * N * N];
+		java.util.Arrays.fill(cells, (byte) 1);
+		for (Direction pin : pins) {
+			for (int step = 0; step < N; step++) {
+				int x = MID + pin.getStepX() * step, y = MID + pin.getStepY() * step, z = MID + pin.getStepZ() * step;
+				if (x < 0 || y < 0 || z < 0 || x >= N || y >= N || z >= N) break;
+				cells[(y * N + z) * N + x] = 2;
+			}
+		}
+		BlockState fill = core == null ? Blocks.WOOL.white().defaultBlockState() : core;
+		return new Miniature(N, List.of(Blocks.WOOL.white().defaultBlockState(), fill), cells).toItem();
+	}
+
+	/** West to east along row 1, north to south along row 4, wool between: two lines passing. */
+	private static ItemStack crossover() {
+		byte[] cells = new byte[N * N * N];
+		java.util.Arrays.fill(cells, (byte) 1);
+		for (int i = 0; i < N; i++) {
+			cells[(1 * N + MID) * N + i] = 2;
+			cells[(4 * N + i) * N + MID] = 2;
+		}
+		return new Miniature(N, List.of(Blocks.WOOL.white().defaultBlockState(), copper()), cells).toItem();
+	}
+
+	private static void place(ServerLevel level, BlockPos pos, ItemStack miniature) {
+		level.setBlockAndUpdate(pos, Main.MINIATURE.defaultBlockState());
+		if (level.getBlockEntity(pos) instanceof MiniatureBlockEntity entity) entity.applyComponentsFromItemStack(miniature);
+	}
+
+	private static boolean lit(TestServerContext server, BlockPos lamp) {
+		return server.computeOnServer(s -> s.overworld().getBlockState(lamp).getValue(RedstoneLampBlock.LIT));
+	}
+
+	private static int signal(TestServerContext server, BlockPos pos) {
+		return server.computeOnServer(s -> ConductiveCopper.signalAt(s.overworld(), pos));
+	}
+
+	private static void check(boolean holds, String otherwise) {
+		if (!holds) throw new AssertionError(otherwise);
+	}
+}

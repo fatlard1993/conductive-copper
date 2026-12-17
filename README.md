@@ -103,6 +103,16 @@ Join a charged capacitor's plates, with copper or with lines that meet, and it e
 
 **Galvanic cell.** A still water source touching potent sulfur is acid. Dip copper and an iron chain in it, both touching the water, and the copper carries a weak, steady 4 for as long as there is iron to eat: power with no redstone at all, far from anything. It eats one of its chains about once an in-game day, at random, and is spent when the last is gone; hang another and it starts again.
 
+## Miniatures
+
+With Minicraft installed, a miniature carries a signal through whatever copper is built inside it. Its pins are the conductor cells on each face, and a signal crosses from one face's pins to another's along the cheapest path of touching conductor cells. Each cell costs its block's resistance shrunk to its size, so a part is exactly what it is made of.
+
+- **Insulated wire.** A copper core wrapped in wool, the core reaching the faces only where you want pins: straight through, an elbow, an elbow up or down, a T, a cross.
+- **Crossover.** Two cores that pass each other without touching inside are two lines through one block: a signal fed west comes out east and nowhere else.
+- **Resistor.** An iron core costs what iron does: a straight iron core across the block loses 3, as an iron chain would.
+
+The copper on either side has to meet the pins: a pin touches a conductor beside that face. A miniature of wool alone carries nothing, and a chip's cells are only its look, so a chip carries nothing either. Heat does not cross a miniature, and a lightning rod inside one is not a diode, since a diode needs a whole block to point.
+
 ## Live Copper
 
 A copper line carrying a signal is live, and it does more than light a lamp.

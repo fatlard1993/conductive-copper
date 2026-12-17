@@ -510,6 +510,7 @@ public class ConductiveCopper implements ModInitializer {
             Quartz.tick(level);
             Overloads.tick(level);
             ArcLamps.tick(level);
+            justfatlard.conductive_copper.integration.Miniatures.tick(level);
             Storms.tick(level);
             StaticCharge.tick(level);
         });
@@ -626,6 +627,28 @@ public class ConductiveCopper implements ModInitializer {
                 BlockPos neighborPos = current.relative(dir);
                 if (!loaded(world, neighborPos)) continue;
                 BlockState neighborState = world.getBlockState(neighborPos);
+
+                if (justfatlard.conductive_copper.integration.Miniatures.is(neighborState)) {
+                    // A miniature is the copper inside it: through to the blocks past the faces
+                    // its cells join this one to, at what those cells cost.
+                    for (justfatlard.conductive_copper.integration.Miniatures.Exit exit : justfatlard.conductive_copper.integration.Miniatures.exits(world, neighborPos, dir.getOpposite())) {
+                        if (!loaded(world, exit.beyond())) continue;
+                        BlockState beyondState = world.getBlockState(exit.beyond());
+                        if (!isConductor(beyondState, exit.face().getOpposite())) continue;
+                        if (minResistance.size() >= MAX_NETWORK_SIZE) {
+                            truncated = true;
+                            continue;
+                        }
+                        int crossing = getResistance(world, exit.beyond(), beyondState);
+                        if (crossing == Integer.MAX_VALUE) continue;
+                        int beyondResistance = currentResistance + exit.cost() + crossing;
+                        if (beyondResistance < minResistance.getOrDefault(exit.beyond(), Integer.MAX_VALUE)) {
+                            minResistance.put(exit.beyond(), beyondResistance);
+                            toVisit.add(new CopperNode(exit.beyond(), beyondResistance));
+                        }
+                    }
+                    continue;
+                }
 
                 Coils.Coil coil = Coils.of(world, neighborPos);
                 if (coil != null) {
