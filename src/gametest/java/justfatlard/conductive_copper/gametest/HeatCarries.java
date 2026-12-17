@@ -41,7 +41,7 @@ public final class HeatCarries implements FabricClientGameTest {
 
 			server.runOnServer(s -> {
 				ServerLevel level = s.overworld();
-				for (int x = -2; x <= 14; x++) for (int z = -2; z <= 26; z++) for (int y = -1; y <= 3; y++) {
+				for (int x = -2; x <= 14; x++) for (int z = -2; z <= 32; z++) for (int y = -1; y <= 3; y++) {
 					level.setBlockAndUpdate(origin.offset(x, y, z), (y == -1 ? Blocks.STONE : Blocks.AIR).defaultBlockState());
 				}
 			});
@@ -172,8 +172,36 @@ public final class HeatCarries implements FabricClientGameTest {
 			int plain = signal(server, lanes.east(5)), cooled = signal(server, lanes.south(3).east(5)), heated = signal(server, lanes.south(6).east(5));
 			check(cooled > plain && plain > heated,
 				"exposed copper read " + cooled + " chilled, " + plain + " plain and " + heated + " heated, not falling in that order");
+
+			// Heat reaching a line only through an iron block, which carries no signal and so passes
+			// on no neighbour update: the lamp must still hear of it. Four oxidized copper bring 3 to
+			// the lamp; hot, they lose four a block and bring nothing.
+			BlockPos run = origin.south(29).above();
+			BlockPos bridge = run.east().below(), lava = bridge.north();
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				level.setBlockAndUpdate(run, Blocks.REDSTONE_BLOCK.defaultBlockState());
+				for (int i = 1; i <= 4; i++) level.setBlockAndUpdate(run.east(i), Blocks.COPPER_BLOCK.waxed().oxidized().defaultBlockState());
+				level.setBlockAndUpdate(run.east(5), Blocks.REDSTONE_LAMP.defaultBlockState());
+				level.setBlockAndUpdate(bridge, Blocks.IRON_BLOCK.defaultBlockState());
+				for (BlockPos wall : new BlockPos[] {lava.north(), lava.west(), lava.east(), lava.above()}) {
+					level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+				}
+			});
+			context.waitTicks(SETTLE);
+			check(lit(server, run.east(5)), "the lamp past four oxidized copper was not lit to begin with");
+			server.runOnServer(s -> s.overworld().setBlockAndUpdate(lava, Blocks.LAVA.defaultBlockState()));
+			context.waitTicks(SETTLE);
+			check(!lit(server, run.east(5)), "lava heating the line through an iron block left the lamp lit");
+			server.runOnServer(s -> s.overworld().setBlockAndUpdate(lava, Blocks.STONE.defaultBlockState()));
+			context.waitTicks(SETTLE);
+			check(lit(server, run.east(5)), "the lamp stayed dark after the lava was gone");
 		}
 		context.waitTicks(10);
+	}
+
+	private static boolean lit(TestServerContext server, BlockPos lamp) {
+		return server.computeOnServer(s -> s.overworld().getBlockState(lamp).getValue(net.minecraft.world.level.block.RedstoneLampBlock.LIT));
 	}
 
 	private static int signal(TestServerContext server, BlockPos pos) {

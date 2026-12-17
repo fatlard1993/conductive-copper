@@ -447,6 +447,7 @@ public class ConductiveCopper implements ModInitializer {
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_LEVEL_TICK.register(level -> {
             Pulses.tick(level);
             Quench.tick(level);
+            HeatChanges.tick(level);
             Storms.tick(level);
             StaticCharge.tick(level);
         });

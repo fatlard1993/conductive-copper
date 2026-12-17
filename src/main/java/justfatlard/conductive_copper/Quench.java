@@ -56,12 +56,19 @@ public final class Quench {
 		if (poured != null) {
 			for (BlockPos water : poured) boil(level, water);
 		}
-		if (any && level.getGameTime() % 200 == 0) {
-			synchronized (QUENCHED) {
-				Map<BlockPos, Long> here = QUENCHED.get(level);
-				if (here != null) here.values().removeIf(until -> until <= level.getGameTime());
+		if (!any) return;
+		List<BlockPos> warmed = new ArrayList<>();
+		synchronized (QUENCHED) {
+			Map<BlockPos, Long> here = QUENCHED.get(level);
+			if (here != null) {
+				here.entrySet().removeIf(entry -> {
+					if (entry.getValue() > level.getGameTime()) return false;
+					warmed.add(entry.getKey());
+					return true;
+				});
 			}
 		}
+		for (BlockPos metal : warmed) HeatChanges.changed(level, metal);
 	}
 
 	private static void boil(ServerLevel level, BlockPos water) {
@@ -77,5 +84,6 @@ public final class Quench {
 			QUENCHED.computeIfAbsent(level, l -> new HashMap<>()).put(metal.immutable(), level.getGameTime() + LENGTH);
 			any = true;
 		}
+		HeatChanges.changed(level, metal);
 	}
 }

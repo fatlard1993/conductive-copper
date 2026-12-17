@@ -22,5 +22,6 @@ public class CopperPlacementMixin {
     private void onBlockChanged(Level world, BlockPos pos, BlockState oldState, boolean movedByPiston, CallbackInfo ci) {
         QuietNetworks.changed(world, (BlockState)(Object)this, oldState);
         justfatlard.conductive_copper.Quench.placed(world, pos, (BlockState)(Object)this);
+        justfatlard.conductive_copper.HeatChanges.placed(world, pos, (BlockState)(Object)this, oldState);
     }
 }
