@@ -362,6 +362,7 @@ public class ConductiveCopper implements ModInitializer {
      */
     public static boolean isConductor(BlockState state, Direction face) {
         if (isRod(state)) return face.getAxis() == tip(state).getAxis();
+        if (state.getBlock() instanceof justfatlard.conductive_copper.block.Filament) return justfatlard.conductive_copper.block.Filament.conductsOn(state, face);
         return faceQuarters(copperEighths(state), face) != 0;
     }
 
@@ -484,6 +485,7 @@ public class ConductiveCopper implements ModInitializer {
     @Override
     public void onInitialize() {
         justfatlard.conductive_copper.block.MetalSlabs.register();
+        justfatlard.conductive_copper.block.CarbonizedBamboo.register();
 
         // Wet and earthy things carry a little, like water; the dry kind of each does not.
         addConductor(Blocks.WET_SPONGE, FRESH_WATER);

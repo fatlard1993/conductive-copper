@@ -106,7 +106,7 @@ public final class NetworkWake {
                     waterRun.put(neighborPos, nextRun);
                     toVisit.add(neighborPos);
 
-                    if (ConductiveCopper.isCopperBulb(neighborState.getBlock())) {
+                    if (listens(neighborState)) {
                         neighborsToUpdate.add(neighborPos);
                     }
                 } else {
@@ -120,7 +120,7 @@ public final class NetworkWake {
         }
 
         BlockState startState = world.getBlockState(startPos);
-        if (ConductiveCopper.isCopperBulb(startState.getBlock())) {
+        if (listens(startState)) {
             neighborsToUpdate.add(startPos);
         }
 
@@ -128,6 +128,8 @@ public final class NetworkWake {
             BlockState updateState = world.getBlockState(updatePos);
             if (ConductiveCopper.isCopperBulb(updateState.getBlock())) {
                 CopperBulbs.answer(world, updatePos);
+            } else if (updateState.getBlock() instanceof justfatlard.conductive_copper.block.Filament) {
+                justfatlard.conductive_copper.block.Filament.refresh(updateState, world, updatePos);
             } else if (ConductiveCopper.reactsToNeighbours(updateState)) {
                 world.neighborChanged(updatePos, Blocks.COPPER_BLOCK.weathering().unaffected(), null);
             }
@@ -146,5 +148,10 @@ public final class NetworkWake {
         LiveWater.walked(world, water, powered);
 
         QuietNetworks.walked(world, waterRun.keySet(), whole && !powered);
+    }
+
+    /** A conductor that shows what reaches it, and so is told when its line changes. */
+    private static boolean listens(BlockState state) {
+        return ConductiveCopper.isCopperBulb(state.getBlock()) || state.getBlock() instanceof justfatlard.conductive_copper.block.Filament;
     }
 }

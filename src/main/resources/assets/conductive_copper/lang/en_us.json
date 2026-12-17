@@ -1,6 +1,8 @@
 {
+  "block.conductive_copper.carbonized_bamboo": "Carbonized Bamboo",
   "block.conductive_copper.gold_slab": "Gold Slab",
   "block.conductive_copper.iron_slab": "Iron Slab",
   "death.attack.conductive_copper.shock": "%1$s was shocked",
-  "death.attack.conductive_copper.shock.player": "%1$s was shocked while fighting %2$s"
+  "death.attack.conductive_copper.shock.player": "%1$s was shocked while fighting %2$s",
+  "item.conductive_copper.carbonized_bamboo": "Carbonized Bamboo"
 }
