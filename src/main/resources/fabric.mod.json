@@ -3,7 +3,7 @@
 	"id": "conductive_copper",
 	"version": "${version}",
 	"name": "Conductive Copper",
-	"description": "Copper and gold blocks carry redstone, and copper pays for its oxidation",
+	"description": "Copper, gold, iron and water carry redstone, and copper pays for its oxidation",
 	"authors": [
 		"justfatlard"
 	],
@@ -25,8 +25,10 @@
 	],
 	"depends": {
 		"fabricloader": ">=${loaderVersion}",
+		"fabric-api": "${fabricApiVersion}",
 		"minecraft": "${minecraftDependency}",
-		"java": ">=25"
+		"java": ">=25",
+		"pandorical": ">=15.0.0"
 	},
 	"suggests": {
 		"village-quests-justfatlard": "*",

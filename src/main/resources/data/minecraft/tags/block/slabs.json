@@ -1,0 +1,7 @@
+{
+	"replace": false,
+	"values": [
+		"conductive_copper:gold_slab",
+		"conductive_copper:iron_slab"
+	]
+}

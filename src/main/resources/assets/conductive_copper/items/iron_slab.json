@@ -1,0 +1,6 @@
+{
+	"model": {
+		"type": "minecraft:model",
+		"model": "conductive_copper:block/iron_slab"
+	}
+}

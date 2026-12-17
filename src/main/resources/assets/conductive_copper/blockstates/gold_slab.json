@@ -1,0 +1,7 @@
+{
+	"variants": {
+		"type=bottom": { "model": "conductive_copper:block/gold_slab" },
+		"type=top": { "model": "conductive_copper:block/gold_slab_top" },
+		"type=double": { "model": "block/gold_block" }
+	}
+}

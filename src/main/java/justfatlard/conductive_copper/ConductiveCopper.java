@@ -93,6 +93,11 @@ public class ConductiveCopper implements ModInitializer {
     /** How many blocks of water in a row a signal can cross and still be felt past them. */
     public static final int WATER_REACH = 15 / WATER;
 
+    /** Registers a conductor that is not one of the game's own, such as this mod's slabs. */
+    public static void addConductor(Block block, int resistance) {
+        RESISTANCE.put(block, resistance);
+    }
+
     /** Registers all eight weathering/waxed variants of a copper block family. */
     private static void addFamily(WeatheringCopperCollection<Block> family, boolean isBulb) {
         WeatheringCopperCollection.ByState<Block> unwaxed = family.weathering();
@@ -397,6 +402,8 @@ public class ConductiveCopper implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        justfatlard.conductive_copper.block.MetalSlabs.register();
+
         if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("block-tip")) {
             justfatlard.conductive_copper.integration.CopperTipRegistration.register();
         }

@@ -6,6 +6,8 @@ The copper that carries: full blocks, cut, chiseled, grates, cut copper stairs a
 
 Iron carries one as well, but it is a poor conductor and costs as much as fully oxidized copper: iron bars, iron chains and plain rails, good for a short link and no further. Powered, detector and activator rails stay redstone components, reading the line rather than carrying it.
 
+Gold and iron slabs, cut from their blocks at a crafting table or a stonecutter, run a lossless or a cheap line under a floor the way cut copper slabs do.
+
 Still water carries a signal, losing four strength a block, so a signal crosses three blocks of it and no more. Flowing water carries nothing. Copper holding water, such as a waterlogged slab, grate or stair, costs what its copper costs and conducts through its water too: a waterlogged bottom slab carries a signal up into the block above it, where a dry one would not. Water held by anything else, such as a waterlogged stone stair, carries nothing.
 
 A block a lever, button or repeater powers passes that on to copper beside it, as it would to dust, and a signal takes the route through copper and gold that costs it least. A copper bulb toggles when a signal arrives, and shows itself powered while it has one.
@@ -28,8 +30,8 @@ The mast stays up afterwards. It works now.
 | Exposed | 1 |
 | Weathered | 2 |
 | Oxidized | 3 |
-| Gold block | 0 (never changes) |
-| Iron bars, chains and rails | 3 (never changes) |
+| Gold block or slab | 0 (never changes) |
+| Iron bars, chains, rails and slabs | 3 (never changes) |
 | Still water | 4 |
 
 ## Examples
@@ -44,7 +46,7 @@ Mix different oxidation levels to control signal decay. The mod automatically fi
 
 Slabs and stairs conduct only through the faces their copper touches. A bottom slab carries a signal down and sideways but not up into the block above it, and a bottom slab beside a top slab does not connect at all; stairs join each other only where their copper meets.
 
-With [mixed-slabs](https://github.com/fatlard1993/mixed-slabs) installed, a cut copper slab built into a mixed slab still conducts. One copper half is enough; with two, the signal takes the cleaner one, so the block costs what its least oxidized half costs. Copper under stone carries a signal down and sideways, never up through the stone. A lever, button or pressure plate built onto a copper slab powers the copper under it.
+With [mixed-slabs](https://github.com/fatlard1993/mixed-slabs) installed, a cut copper, gold or iron slab built into a mixed slab still conducts. One copper half is enough; with two, the signal takes the cleaner one, so the block costs what its least oxidized half costs. Copper under stone carries a signal down and sideways, never up through the stone. A lever, button or pressure plate built onto a copper slab powers the copper under it.
 
 With [block-tip](https://github.com/fatlard1993/block-tip) installed, looking at any conductor shows the strength it is carrying right now, first, then what it costs a signal crossing it.
 
@@ -60,7 +62,7 @@ A toolsmith or armorer raises a mast from 15 standing with their village, early 
 
 ### Installing
 
-Server-side only, and Pandorical is not needed: players connect with an unmodified client. Singleplayer works too.
+Server-side, with Pandorical on each client for the gold and iron slabs. Singleplayer works too.
 
 ### Development
 
