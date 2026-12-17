@@ -28,7 +28,8 @@
 			"justfatlard.conductive_copper.gametest.MiniatureCable",
 			"justfatlard.conductive_copper.gametest.PrebuiltParts",
 			"justfatlard.conductive_copper.gametest.Thermocouple",
-			"justfatlard.conductive_copper.gametest.BeeFields"
+			"justfatlard.conductive_copper.gametest.BeeFields",
+			"justfatlard.conductive_copper.gametest.CoilRoles"
 		]
 	},
 	"depends": {

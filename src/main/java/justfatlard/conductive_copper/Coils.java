@@ -2,6 +2,9 @@ package justfatlard.conductive_copper;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -28,6 +31,9 @@ import java.util.WeakHashMap;
  * beside it the coil's current as a source, and the coil follows the strongest signal reaching any
  * ring block from outside, read without its own. Its current is momentary and is not saved: a coil
  * goes with its chunk, and is found again, empty, when the chunk loads.
+ *
+ * <p>Cut a live coil's feed to nothing and it kicks back: a spark, and a moment of full strength on
+ * its lines before its current dies away.
  */
 public final class Coils {
 	private Coils() {}
@@ -38,6 +44,8 @@ public final class Coils {
 	/** Ticks per turn for it to die most of the way. */
 	private static final int FALL_TIME = 10;
 	private static final int STEP = 2;
+	/** How long a kick lasts, in ticks. */
+	private static final int KICK_TICKS = 4;
 
 	public static final class Coil {
 		final BlockPos core;
@@ -45,13 +53,21 @@ public final class Coils {
 		int turns;
 		float current;
 		int shown;
+		int lastFeed;
+		int induced, inducedTicks;
 
 		Coil(BlockPos core) {
 			this.core = core;
 		}
 
 		public int level() {
-			return Math.min(15, (int) current);
+			return Math.max(Math.min(15, (int) current), inducedTicks > 0 ? induced : 0);
+		}
+
+		void induce(int strength, int ticks) {
+			if (strength <= 0) return;
+			if (inducedTicks <= 0 || strength >= induced) induced = strength;
+			inducedTicks = Math.max(inducedTicks, ticks);
 		}
 
 		public int turns() {
@@ -141,6 +157,11 @@ public final class Coils {
 			} finally {
 				READING_FEED.remove();
 			}
+			if (coil.inducedTicks > 0) coil.inducedTicks -= STEP;
+			if (feed != coil.lastFeed) {
+				if (feed == 0 && coil.current >= 1) kick(level, coil);
+				coil.lastFeed = feed;
+			}
 			if (feed > coil.current) {
 				coil.current = Math.min(feed, coil.current + (feed - coil.current) * STEP / (RISE_TIME * coil.turns) + 0.01f);
 			} else if (coil.current > 0) {
@@ -152,6 +173,16 @@ public final class Coils {
 			}
 		}
 	}
+
+	/** The field collapsing when the feed is cut: a spark across the ring, and full strength a moment. */
+	private static void kick(ServerLevel level, Coil coil) {
+		coil.induce(15, KICK_TICKS);
+		for (BlockPos pos : coil.ring) {
+			level.sendParticles(ParticleTypes.ELECTRIC_SPARK, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 4, 0.3, 0.3, 0.3, 0.05);
+		}
+		level.playSound(null, coil.core, SoundEvents.FIREWORK_ROCKET_TWINKLE, SoundSource.BLOCKS, 1.0f, 1.2f);
+	}
+
 
 	/** Every line touching the ring, which a wake from the ring itself would not reach past the wall. */
 	private static void wakeAround(ServerLevel level, Coil coil) {
