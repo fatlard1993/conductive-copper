@@ -10,7 +10,9 @@ import net.minecraft.world.level.block.state.BlockState;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
 
@@ -131,6 +133,7 @@ public final class Heat {
 	 */
 	private static void settle(Level level, BlockPos start, Map<BlockPos, Integer> cache) {
 		Map<BlockPos, Integer> losses = new HashMap<>();
+		Map<BlockPos, List<Seed>> links = new HashMap<>();
 		Map<BlockPos, Integer> warmSeeds = new HashMap<>(), coldSeeds = new HashMap<>();
 		ArrayDeque<BlockPos> frontier = new ArrayDeque<>();
 		BlockPos first = start.immutable();
@@ -151,6 +154,22 @@ public final class Heat {
 				if (source > 0) warmSeeds.merge(node, source, Math::max);
 				else if (source < 0) coldSeeds.merge(node, -source, Math::max);
 
+				// Through a miniature's metal core, to the metal past it, as if the two touched.
+				if (justfatlard.conductive_copper.integration.Miniatures.is(state)) {
+					for (var exit : justfatlard.conductive_copper.integration.Miniatures.heatExits(level, next, dir.getOpposite())) {
+						BlockPos beyond = exit.beyond();
+						if (beyond.equals(node) || !ConductiveCopper.loaded(level, beyond)) continue;
+						int far = loss(level.getBlockState(beyond));
+						if (far < 0 || Quench.isQuenched(level, beyond)) continue;
+						links.computeIfAbsent(node, k -> new ArrayList<>()).add(new Seed(beyond, exit.cost()));
+						links.computeIfAbsent(beyond, k -> new ArrayList<>()).add(new Seed(node, exit.cost()));
+						if (losses.containsKey(beyond) || losses.size() >= MAX_WALK) continue;
+						losses.put(beyond, far);
+						frontier.add(beyond);
+					}
+					continue;
+				}
+
 				int loss = loss(state);
 				if (loss < 0 || losses.size() >= MAX_WALK || Quench.isQuenched(level, next)) continue;
 				losses.put(next, loss);
@@ -158,14 +177,14 @@ public final class Heat {
 			}
 		}
 
-		Map<BlockPos, Integer> warmth = spread(warmSeeds, losses), cold = spread(coldSeeds, losses);
+		Map<BlockPos, Integer> warmth = spread(warmSeeds, losses, links), cold = spread(coldSeeds, losses, links);
 		for (BlockPos node : losses.keySet()) {
 			cache.put(node, warmth.getOrDefault(node, 0) - cold.getOrDefault(node, 0));
 		}
 	}
 
 	/** The highest value reaching each block, where stepping off a block costs that block's loss. */
-	private static Map<BlockPos, Integer> spread(Map<BlockPos, Integer> seeds, Map<BlockPos, Integer> losses) {
+	private static Map<BlockPos, Integer> spread(Map<BlockPos, Integer> seeds, Map<BlockPos, Integer> losses, Map<BlockPos, List<Seed>> links) {
 		Map<BlockPos, Integer> best = new HashMap<>(seeds);
 		PriorityQueue<Seed> queue = new PriorityQueue<>((a, b) -> Integer.compare(b.value(), a.value()));
 		seeds.forEach((pos, value) -> queue.add(new Seed(pos, value)));
@@ -180,6 +199,12 @@ public final class Heat {
 				if (!losses.containsKey(next) || onward <= best.getOrDefault(next, 0)) continue;
 				best.put(next, onward);
 				queue.add(new Seed(next, onward));
+			}
+			for (Seed link : links.getOrDefault(seed.pos(), List.of())) {
+				int across = onward - link.value();
+				if (across <= 0 || across <= best.getOrDefault(link.pos(), 0)) continue;
+				best.put(link.pos(), across);
+				queue.add(new Seed(link.pos(), across));
 			}
 		}
 		return best;

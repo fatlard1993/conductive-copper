@@ -182,6 +182,29 @@ public final class MiniatureWires implements FabricClientGameTest {
 			context.waitTicks(SETTLE);
 			check(lit(server, handled.east(2)), "copper beside a miniature with its handle on was not powered by it");
 
+			// Heat crosses a copper core as one more block of copper, and nothing crosses wool or coal.
+			BlockPos hot = origin.offset(8, 0, 4), woolPart = origin.offset(8, 0, 8), coalPart = origin.offset(8, 0, 12);
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				place(level, hot, wire(copper(), Direction.WEST, Direction.EAST));
+				place(level, woolPart, wire(null));
+				place(level, coalPart, withCell(Blocks.COAL_BLOCK.defaultBlockState()));
+				for (BlockPos part : List.of(hot, woolPart, coalPart)) {
+					level.setBlockAndUpdate(part.west(2), Blocks.MAGMA_BLOCK.defaultBlockState());
+					level.setBlockAndUpdate(part.west(), copper());
+					level.setBlockAndUpdate(part.east(), copper());
+				}
+			});
+			context.waitTicks(2);
+			int[] heat = server.computeOnServer(s -> new int[] {
+				justfatlard.conductive_copper.Heat.at(s.overworld(), hot.east()),
+				justfatlard.conductive_copper.Heat.at(s.overworld(), woolPart.east()),
+				justfatlard.conductive_copper.Heat.at(s.overworld(), coalPart.east())});
+			// Magma is 10: the copper beside it holds 10, the core loses 1 leaving it, the far copper 1 more.
+			check(heat[0] == 8, "copper past a wire part is " + heat[0] + " warm, not 8");
+			check(heat[1] == 0, "copper past a wool part is " + heat[1] + " warm, not 0");
+			check(heat[2] == 0, "copper past a coal core is " + heat[2] + " warm, not 0");
+
 			// A wire broken: the lamp past it goes dark.
 			server.runOnServer(s -> s.overworld().setBlockAndUpdate(straight, Blocks.AIR.defaultBlockState()));
 			context.waitTicks(SETTLE);

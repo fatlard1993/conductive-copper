@@ -36,8 +36,8 @@ import java.util.WeakHashMap;
  * a diode and an iron chain cell a fuse, which a surge blows by clearing it from the build.
  *
  * <p>The cells are read once per version of the miniature; a miniature placed, broken or rebuilt
- * wakes the lines beside it on the next tick, once its cells are there to read. Heat does not
- * cross a miniature.
+ * wakes the lines beside it on the next tick, once its cells are there to read. Heat crosses a
+ * core of copper or iron as it would one block of its slowest metal.
  */
 public final class Miniatures {
 	private Miniatures() {}
@@ -52,19 +52,24 @@ public final class Miniatures {
 	/**
 	 * One core: the wool colour it is wrapped in, or null, the faces it has pins on, and its
 	 * crossing costs, face to face, from the reader's side to the source's: one way through a rod;
-	 * and whether an iron chain cell in it makes it a fuse.
+	 * whether an iron chain cell in it makes it a fuse; and what heat loses crossing it, -1 for none.
 	 */
-	public record Core(Block colour, boolean[] pinFaces, boolean fuse, int[][] cost) {
+	public record Core(Block colour, boolean[] pinFaces, boolean fuse, int heat, int[][] cost) {
 		boolean pins(Direction face) {
 			return pinFaces[face.ordinal()];
 		}
 
-		/** What crossing costs, -1 for no way across; undirected, any two pinned faces are joined. */
-		int crossing(Direction in, Direction out, boolean directed) {
-			if (!directed) return pins(in) && pins(out) ? 0 : -1;
-			return cost[in.ordinal()][out.ordinal()];
+		/** What crossing costs, -1 for no way across; joined, any two pinned faces are, for nothing. */
+		int crossing(Direction in, Direction out, Mode mode) {
+			return switch (mode) {
+				case SIGNAL -> cost[in.ordinal()][out.ordinal()];
+				case JOINED -> pins(in) && pins(out) ? 0 : -1;
+				case HEAT -> pins(in) && pins(out) ? heat : -1;
+			};
 		}
 	}
+
+	private enum Mode { SIGNAL, JOINED, HEAT }
 
 	private record Table(long version, List<Core> cores) {}
 
@@ -88,15 +93,20 @@ public final class Miniatures {
 	 * miniatures after it, core meeting core by colour, a rod cell letting it only one way.
 	 */
 	public static List<Exit> exits(Level level, BlockPos pos, Direction in) {
-		return exits(level, pos, in, true);
+		return exits(level, pos, in, Mode.SIGNAL);
+	}
+
+	/** Where heat entering by this face comes out, and what it loses on the way. */
+	public static List<Exit> heatExits(Level level, BlockPos pos, Direction in) {
+		return exits(level, pos, in, Mode.HEAT);
 	}
 
 	/** Every full block joined to this face through the run of miniatures, whichever way a rod points. */
 	public static List<Exit> joined(Level level, BlockPos pos, Direction in) {
-		return exits(level, pos, in, false);
+		return exits(level, pos, in, Mode.JOINED);
 	}
 
-	private static List<Exit> exits(Level level, BlockPos pos, Direction in, boolean directed) {
+	private static List<Exit> exits(Level level, BlockPos pos, Direction in, Mode mode) {
 		record Visit(BlockPos pos, int core) {}
 		record Step(BlockPos pos, int core, Direction in, int cost) {}
 		List<Exit> exits = new ArrayList<>(2);
@@ -114,7 +124,7 @@ public final class Miniatures {
 			best.put(key, step.cost());
 			Core core = cores(level, step.pos()).get(step.core());
 			for (Direction face : Direction.values()) {
-				int c = core.crossing(step.in(), face, directed);
+				int c = core.crossing(step.in(), face, mode);
 				if (face == step.in() || c < 0) continue;
 				BlockPos beyond = step.pos().relative(face);
 				int total = step.cost() + c;

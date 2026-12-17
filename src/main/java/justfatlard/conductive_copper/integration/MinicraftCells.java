@@ -86,7 +86,13 @@ final class MinicraftCells {
 			for (int i : members) for (Direction face : Direction.values()) {
 				if (onFace(i, n, face) && ConductiveCopper.isConductor(state[i], face)) pins[face.ordinal()] = true;
 			}
-			cores.add(new Miniatures.Core(colour, pins, fuse, crossings(members, state, price, n)));
+			// Heat crosses a core of metal that all carries it, as slowly as its slowest metal: none through gold or carbon.
+			int heat = 0;
+			for (int i : members) {
+				int loss = justfatlard.conductive_copper.Heat.loss(state[i]);
+				heat = loss < 0 || heat < 0 ? -1 : Math.max(heat, loss);
+			}
+			cores.add(new Miniatures.Core(colour, pins, fuse, heat, crossings(members, state, price, n)));
 		}
 		return cores;
 	}

@@ -131,7 +131,7 @@ With Minicraft installed, a miniature carries a signal through whatever copper i
 | Resistor, 5 | wool, mud | a mud core |
 | Resistor, 6 | wool, clay ball | a clay core |
 
-The copper on either side has to meet the pins: a pin touches a conductor beside that face. A miniature of wool alone carries nothing, and a chip's cells are only its look, so a chip carries nothing either. A miniature that gives power of its own, its handle switched on or a lever on it, powers the copper touching it as any redstone source does. Heat does not cross a miniature. Block Tip names a part as you look at it: "One way, west to east" for a diode, "Resistance 3" for a resistor, "Lossless" for a copper wire, or how many separate lines a cable carries.
+The copper on either side has to meet the pins: a pin touches a conductor beside that face. A miniature of wool alone carries nothing, and a chip's cells are only its look, so a chip carries nothing either. A miniature that gives power of its own, its handle switched on or a lever on it, powers the copper touching it as any redstone source does. Heat crosses a core of copper or iron as one more block of its slowest metal; a core with gold, coal or anything else in it carries none. Block Tip names a part as you look at it: "One way, west to east" for a diode, "Resistance 3" for a resistor, "Lossless" for a copper wire, or how many separate lines a cable carries.
 
 ## Live Copper
 
