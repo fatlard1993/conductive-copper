@@ -31,7 +31,8 @@ import java.util.Set;
 /**
  * The prebuilt parts, each crafted from its recipe: every one is a real miniature whose cells cost
  * no more than what went in, joins the faces its shape says, and Block Tip names the special ones:
- * capacitors with their capacity and charge, coils, and coupled coils.
+ * capacitors with their charge and capacity, coils, coupled coils, the galvanic cell with its
+ * chains left, and the gate with its control.
  *
  * <p>Full level only.
  */
@@ -70,7 +71,9 @@ public final class PrebuiltParts implements FabricClientGameTest {
 			new Part("coupled coils", 2, List.of(w, c, c, Items.IRON_INGOT), EnumSet.noneOf(Direction.class), "Coupled"),
 			// A cell's copper has one pin, so it joins nothing to anything.
 			new Part("galvanic cell", 3, List.of(w, c, Blocks.IRON_CHAIN, Blocks.POTENT_SULFUR, Items.WATER_BUCKET, x),
-				EnumSet.noneOf(Direction.class), "Cell, 3 chains left"));
+				EnumSet.noneOf(Direction.class), "Cell, 3 chains left"),
+			// A gate passes nothing until its control is fed, so it joins no faces.
+			new Part("quartz gate", 3, List.of(w, c, Blocks.QUARTZ_PILLAR), EnumSet.noneOf(Direction.class), "Gate, control 0/15"));
 
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			TestServerContext server = world.getServer();

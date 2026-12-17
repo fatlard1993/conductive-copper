@@ -51,7 +51,8 @@ final class MinicraftCells {
 	 * The miniature's cores: each set of touching conductor cells, the wool colour wrapping it, and
 	 * what a signal pays to cross it from each face to each other face, -1 where the core has no
 	 * pins on both. A crossing costs the cheapest path through the core's cells, each costing its
-	 * block's resistance, the sum shrunk by the grid's size and rounded.
+	 * block's resistance, the sum shrunk by the grid's size and rounded. With them, the devices
+	 * built among them ({@link #devices}).
 	 */
 	static Miniatures.Parts cores(Level level, BlockPos pos) {
 		Optional<MinicraftApi.Cells> read = MinicraftApi.cells(level, pos);
@@ -127,15 +128,16 @@ final class MinicraftCells {
 	}
 
 	/**
-	 * The capacitors and coils built of the cells, as they are built of blocks. A capacitor is filling,
-	 * glass or terracotta but not wool, which wraps every core, with a full copper cell of one core on
-	 * one side and of another core opposite, the capacity each
-	 * cell of filling holds shrunk by the grid's size, as a thinner gap over a smaller plate holds
-	 * area over gap. A coil is a core of copper ringing an iron block cell on all four sides; its turns
-	 * are how many iron cells it rings. Coils whose iron cells are on one column of iron cells are
+	 * The capacitors, coils, galvanic cells and gates built of the cells, as they are built of
+	 * blocks. A capacitor is filling, glass or terracotta but not wool, which wraps every core, with
+	 * a full copper cell of one core on one side and of another core opposite, the capacity each cell
+	 * of filling holds shrunk by the grid's size, as a thinner gap over a smaller plate holds area
+	 * over gap. A coil is a core of copper ringing an iron block cell on all four sides; its turns are
+	 * how many iron cells it rings. Coils whose iron cells are on one column of iron cells are
 	 * coupled, as two coils on one column of iron blocks are. A galvanic cell is a still water cell
-	 * with potent sulfur, an iron chain and a core's copper all touching it; a core that is already
-	 * a plate or a ring is not also a cell's.
+	 * with potent sulfur, an iron chain and a core's copper all touching it; a core that is already a
+	 * plate or a ring is not also a cell's. A gate is a quartz pillar cell with a separate core at
+	 * each end of its axis and a third at a side.
 	 */
 	private static List<Miniatures.Device> devices(BlockState[] state, int[] core, int n) {
 		List<Miniatures.Device> devices = new ArrayList<>();
@@ -203,6 +205,23 @@ final class MinicraftCells {
 			if (devices.stream().anyMatch(d -> Arrays.stream(d.cores()).anyMatch(c -> c == electrode))) continue;
 			int[] iron = cell.getValue().stream().mapToInt(i -> i % n | i / (n * n) << 8 | (i / n) % n << 16).toArray();
 			devices.add(new Miniatures.Device(Miniatures.Kind.CELL, new int[] {electrode}, 0, 0, -1, iron));
+		}
+
+		// Quartz gates: a quartz pillar cell with a separate core at each end and a third at a side.
+		for (int i = 0; i < state.length; i++) {
+			if (!state[i].is(net.minecraft.world.level.block.Blocks.QUARTZ_PILLAR)) continue;
+			Direction.Axis axis = state[i].getValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS);
+			int a = step(i, n, Direction.fromAxisAndDirection(axis, Direction.AxisDirection.NEGATIVE));
+			int b = step(i, n, Direction.fromAxisAndDirection(axis, Direction.AxisDirection.POSITIVE));
+			if (a < 0 || b < 0 || core[a] < 0 || core[b] < 0 || core[a] == core[b]) continue;
+			int control = -1;
+			for (Direction side : Direction.values()) {
+				int s = step(i, n, side);
+				if (side.getAxis() != axis && s >= 0 && core[s] >= 0 && core[s] != core[a] && core[s] != core[b]) control = core[s];
+			}
+			int[] gate = {core[a], core[b], control};
+			if (control < 0 || devices.stream().anyMatch(d -> Arrays.stream(d.cores()).anyMatch(c -> c == gate[0] || c == gate[1] || c == gate[2]))) continue;
+			devices.add(new Miniatures.Device(Miniatures.Kind.GATE, gate, 0, 0, -1, new int[0]));
 		}
 		return devices;
 	}

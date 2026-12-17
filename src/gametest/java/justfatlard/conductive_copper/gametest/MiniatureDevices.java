@@ -24,8 +24,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A capacitor, a coil, coupled coils and a galvanic cell built inside miniatures, crafted from their recipes, each
- * fed at its west pin from a redstone block through copper and read at its east pin.
+ * A capacitor, a coil, coupled coils, a galvanic cell and a quartz gate built inside miniatures,
+ * crafted from their recipes. All but the cell are fed at their west pin from a redstone block
+ * through copper and read at their east pin; the cell, unfed, is read at its west pin.
  *
  * <ul>
  * <li>Capacitor: the east line is dead until the charge builds, then live; Block Tip shows the
@@ -36,6 +37,8 @@ import java.util.List;
  * dark, cutting the feed pulses it again.
  * <li>Galvanic cell: unfed, it gives its line the cell's steady signal; each chain cell it eats
  * leaves one fewer on Block Tip, and with the last gone its line dies.
+ * <li>Quartz gate: fed at its west pin, it passes nothing east until its north pin, its control,
+ * is fed, then all of it, and Block Tip shows the control.
  * </ul>
  *
  * <p>Full level only.
@@ -53,18 +56,22 @@ public final class MiniatureDevices implements FabricClientGameTest {
 			connection.waitForChunksRender();
 			BlockPos spawn = server.computeOnServer(s -> connection.getServerPlayer().blockPosition());
 			BlockPos origin = new BlockPos(spawn.getX() - 10, 200, spawn.getZ() - 10);
-			BlockPos cap = origin, coil = origin.south(4), pair = origin.south(8), cell = origin.south(12);
+			BlockPos cap = origin, coil = origin.south(4), pair = origin.south(8), cell = origin.south(12), gate = origin.south(17);
 			ItemLike w = Blocks.WOOL.white(), c = Items.COPPER_INGOT;
 
 			server.runOnServer(s -> {
 				ServerLevel level = s.overworld();
-				for (int x = -1; x <= 6; x++) for (int z = -2; z <= 14; z++) for (int y = -1; y <= 2; y++) {
+				for (int x = -1; x <= 6; x++) for (int z = -2; z <= 19; z++) for (int y = -1; y <= 2; y++) {
 					level.setBlockAndUpdate(origin.offset(x, y, z), (y == -1 ? Blocks.STONE : Blocks.AIR).defaultBlockState());
 				}
 				lane(level, cap, craft(s, level, 2, List.of(w, c, c, Blocks.GLASS)));
 				lane(level, coil, craft(s, level, 3, List.of(w, c, Items.IRON_INGOT)));
 				lane(level, pair, craft(s, level, 2, List.of(w, c, c, Items.IRON_INGOT)));
 				lane(level, cell, craft(s, level, 3, List.of(w, c, Blocks.IRON_CHAIN, Blocks.POTENT_SULFUR, Items.WATER_BUCKET, Items.AIR)));
+				lane(level, gate, craft(s, level, 3, List.of(w, c, Blocks.QUARTZ_PILLAR)));
+				// The gate's control: copper at its north pin, fed later from beyond.
+				level.setBlockAndUpdate(gate.east(2).north(), COPPER);
+				level.setBlockAndUpdate(gate, Blocks.REDSTONE_BLOCK.defaultBlockState());
 			});
 			context.waitTicks(10);
 			check(signal(server, cap.east(3)) == 0, "a capacitor part's far line was live before it was fed");
@@ -150,6 +157,18 @@ public final class MiniatureDevices implements FabricClientGameTest {
 				left = after;
 			}
 			check(!server.computeOnServer(s -> Miniatures.eat(s.overworld(), cell.east(2))), "a spent cell part ate another chain cell");
+
+			// Quartz gate: fed all along at its west pin.
+			check(signal(server, gate.east(1)) == 15, "the gate lane's feed reads " + signal(server, gate.east(1)));
+			check(signal(server, gate.east(3)) == 0, "a gate part with its control dark passed " + signal(server, gate.east(3)));
+			check("Gate, control 0/15".equals(label(server, gate.east(2))), "Block Tip reads \"" + label(server, gate.east(2)) + "\" for a shut gate part");
+			server.runOnServer(s -> s.overworld().setBlockAndUpdate(gate.east(2).north(2), Blocks.REDSTONE_BLOCK.defaultBlockState()));
+			context.waitTicks(10);
+			check(signal(server, gate.east(3)) == 15, "a gate part with its control fed passed " + signal(server, gate.east(3)) + ", not 15");
+			check("Gate, control 15/15".equals(label(server, gate.east(2))), "Block Tip reads \"" + label(server, gate.east(2)) + "\" for an open gate part");
+			server.runOnServer(s -> s.overworld().setBlockAndUpdate(gate.east(2).north(2), Blocks.AIR.defaultBlockState()));
+			context.waitTicks(10);
+			check(signal(server, gate.east(3)) == 0, "a gate part whose control went dark still passed " + signal(server, gate.east(3)));
 		}
 		context.waitTicks(10);
 	}

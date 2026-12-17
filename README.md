@@ -127,6 +127,7 @@ With Minicraft installed, a miniature carries a signal through whatever copper i
 - **Coil.** A copper core ringing an iron block cell on all four sides is a coil, as a ring of copper blocks round an iron block is: its ring is a wall, it builds up and holds on as a coil does, and kicks back when its feed is cut. It rings more iron cells for more turns. Block Tip shows "Coil".
 - **Coupled coils.** Two coils ringing one column of iron cells, with a bare iron cell between the rings, are a transformer in a block: a change in what feeds one pulses the other's pins, scaled by their turns, and a steady signal does not cross. Block Tip shows "Coupled".
 - **Galvanic cell.** A still water cell touching potent sulfur, an iron chain cell and a core's copper is a cell, as at full size: the copper's pins carry a steady 4, and the cell eats one chain cell dipped in its water about once an in-game day, with the cell spent when the last is gone. Block Tip shows "Cell, 3 chains left".
+- **Quartz gate.** A quartz pillar cell with a separate core at each end and a third at a side is a gate, as a quartz pillar in a copper line is: each end passes what reaches the other, times the side's signal over fifteen. Block Tip shows "Gate, control 15/15".
 
 **Prebuilt parts.** Each is crafted ready-made, and each is a real miniature, size 5, its cores wrapped in white wool, so you can break it down on a bench and change it like anything you built. A recipe always costs at least what is inside the part, so breaking one down never makes material. Place a part and it turns with you, as any miniature does.
 
@@ -149,6 +150,7 @@ With Minicraft installed, a miniature carries a signal through whatever copper i
 | Coil | wool, copper ingot, iron ingot | one turn |
 | Coupled Coils | wool, two copper ingots, iron ingot | a one-to-one transformer |
 | Galvanic Cell | wool, copper ingot, iron chain, potent sulfur, water bucket | a steady 4 from its one pin, for three chains |
+| Quartz Gate | wool, copper ingot, quartz pillar | a switch or dimmer, the control at its side pin |
 
 The copper on either side has to meet the pins: a pin touches a conductor beside that face. A miniature of wool alone carries nothing, and a chip's cells are only its look, so a chip carries nothing either. A miniature that gives power of its own, its handle switched on or a lever on it, powers the copper touching it as any redstone source does. Heat crosses a core of copper or iron as one more block of its slowest metal; a core with gold, coal or anything else in it carries none. Block Tip names a part as you look at it: "One way, west to east" for a diode, "Resistance 3" for a resistor, "Lossless" for a copper wire, or how many separate lines a cable carries.
 

@@ -68,7 +68,7 @@ public final class Miniatures {
 	 * One core: the wool colour it is wrapped in, or null, the faces it has pins on, and its
 	 * crossing costs, face to face, from the reader's side to the source's: one way through a rod;
 	 * whether an iron chain cell in it makes it a fuse; what heat loses crossing it, -1 for none;
-	 * the capacitor or coil it is part of, -1 for none; and whether it is a coil's ring, a wall.
+	 * the device it is part of, -1 for none; and whether it is a coil's ring, a wall.
 	 */
 	public record Core(Block colour, boolean[] pinFaces, boolean fuse, int heat, int[][] cost, int device, boolean wall) {
 		boolean pins(Direction face) {
@@ -88,10 +88,11 @@ public final class Miniatures {
 	private enum Mode { SIGNAL, JOINED, HEAT }
 
 	/**
-	 * A capacitor, a coil or a galvanic cell built of a miniature's cells: a capacitor's two plate
-	 * cores and what it holds; a coil's ring core, its turns, and the column of iron cells it rings,
+	 * A capacitor, a coil, a galvanic cell or a gate built of a miniature's cells: a capacitor's two
+	 * plate cores and what it holds; a coil's ring core, its turns, and the column of iron cells it rings,
 	 * which coils it shares with are coupled to; a cell's copper core and the iron chain cells
-	 * dipped in its water, each packed x | y << 8 | z << 16 in the world's frame.
+	 * dipped in its water, each packed x | y << 8 | z << 16 in the world's frame; a gate's two end
+	 * cores and its control core, in that order.
 	 */
 	public record Device(Kind kind, int[] cores, int capacity, int turns, int column, int[] iron) {
 		public boolean coil() {
@@ -103,17 +104,20 @@ public final class Miniatures {
 		}
 	}
 
-	public enum Kind { CAPACITOR, COIL, CELL }
+	public enum Kind { CAPACITOR, COIL, CELL, GATE }
 
 	/** What a miniature's cells make: its cores and the devices among them. */
 	public record Parts(List<Core> cores, List<Device> devices) {
 		static final Parts NONE = new Parts(List.of(), List.of());
 	}
 
-	/** A device's state: a capacitor's charge, a coil's current, last feed and pulse, or a cell's output. */
+	/** A device's state: a capacitor's charge, a coil's current, last feed and pulse, a cell's output, or a gate's control. */
 	private static final class Live {
 		float level;
 		int lastFeed, induced, inducedTicks, shown;
+		/** A gate's output at each of its cores, in the device's order. */
+		final int[] out = new int[3];
+		int shownOut = -1;
 
 		int shown() {
 			return Math.max(Math.min(15, (int) level), inducedTicks > 0 ? induced : 0);
@@ -234,9 +238,9 @@ public final class Miniatures {
 	}
 
 	/**
-	 * What a capacitor, coil or cell inside this miniature gives the conductor touching this face:
-	 * the charge, current or steady output of a device whose core has pins there, but never to the
-	 * device reading its own feed.
+	 * What a device inside this miniature gives the conductor touching this face: the charge,
+	 * current, steady output or passed signal of a device whose core has pins there, but never to
+	 * the device reading its own feed.
 	 */
 	public static int sourceAt(Level level, BlockPos pos, Direction face) {
 		if (!AVAILABLE || level.isClientSide()) return 0;
@@ -244,9 +248,15 @@ public final class Miniatures {
 		if (parts.devices().isEmpty()) return 0;
 		Live[] live = live(level, pos, parts);
 		int best = 0;
-		for (Core core : parts.cores()) {
+		for (int c = 0; c < parts.cores().size(); c++) {
+			Core core = parts.cores().get(c);
 			if (core.device() < 0 || !core.pins(face) || reading(pos, core.device())) continue;
-			best = Math.max(best, live[core.device()].shown());
+			Device device = parts.devices().get(core.device());
+			if (device.kind() == Kind.GATE) {
+				for (int i = 0; i < device.cores().length; i++) if (device.cores()[i] == c) best = Math.max(best, live[core.device()].out[i]);
+			} else {
+				best = Math.max(best, live[core.device()].shown());
+			}
 		}
 		return best;
 	}
@@ -257,7 +267,7 @@ public final class Miniatures {
 
 	private record Reading(BlockPos pos, int device) {}
 
-	/** Steps every miniature with a capacitor, coil or cell in it, as full-size ones step. */
+	/** Steps every miniature with a device in it, as full-size ones step. */
 	private static void stepDevices(ServerLevel level) {
 		if (level.getGameTime() % STEP != 0) return;
 		Map<BlockPos, States> here;
@@ -284,7 +294,16 @@ public final class Miniatures {
 					if (level.getGameTime() % EAT_CHECK == 0 && level.getRandom().nextInt(Cells.DAY / EAT_CHECK) == 0) eat(level, pos, device);
 					continue;
 				}
-				int feed = feed(level, pos, parts, d);
+				if (device.kind() == Kind.GATE) {
+					// Each end passes what reaches the other, times the control over fifteen, as a quartz pillar gate does.
+					int a = feed(level, pos, parts, d, device.cores()[0]), b = feed(level, pos, parts, d, device.cores()[1]);
+					int control = feed(level, pos, parts, d, device.cores()[2]);
+					state.level = control;
+					state.out[0] = b * control / 15;
+					state.out[1] = a * control / 15;
+					continue;
+				}
+				int feed = feed(level, pos, parts, d, -1);
 				if (state.inducedTicks > 0) state.inducedTicks -= STEP;
 				if (device.coil()) {
 					if (feed != state.lastFeed) {
@@ -310,21 +329,27 @@ public final class Miniatures {
 			}
 			// Apart, since a coil can be pulsed by one stepped after it.
 			for (int d = 0; d < live.length; d++) {
-				if (live[d].shown() == live[d].shown) continue;
+				int outs = live[d].out[0] | live[d].out[1] << 4;
+				if (live[d].shown() == live[d].shown && outs == live[d].shownOut) continue;
 				if (live[d].shown() != live[d].shown && parts.devices().get(d).capacitor()) MinicraftCells.comparatorChanged(level, pos);
 				live[d].shown = live[d].shown();
+				live[d].shownOut = outs;
 				wakeFaces(level, pos, parts, d);
 			}
 		}
 	}
 
-	/** The strongest signal reaching a device's pins from outside, read without its own. */
-	private static int feed(ServerLevel level, BlockPos pos, Parts parts, int device) {
+	/**
+	 * The strongest signal reaching a device's pins from outside, read without its own: at every
+	 * core of the device, or at only the one given.
+	 */
+	private static int feed(ServerLevel level, BlockPos pos, Parts parts, int device, int only) {
 		int feed = 0;
 		READING.set(new Reading(pos.immutable(), device));
 		try {
-			for (Core core : parts.cores()) {
-				if (core.device() != device) continue;
+			for (int c = 0; c < parts.cores().size(); c++) {
+				Core core = parts.cores().get(c);
+				if (core.device() != device || (only >= 0 && c != only)) continue;
 				for (Direction face : Direction.values()) {
 					if (!core.pins(face)) continue;
 					BlockPos beyond = pos.relative(face);
@@ -430,9 +455,10 @@ public final class Miniatures {
 	}
 
 	/**
-	 * What the part is, for Block Tip: a single core's "One way, west to east" where a rod lets it
-	 * one way, else its "Resistance" across, or "Lossless"; several cores, how many lines. Null
-	 * for a miniature that carries nothing.
+	 * What the part is, for Block Tip: its first device, a capacitor's charge, a gate's control, a
+	 * cell's chains left, or "Coil" or "Coupled"; else a single core's "One way, west to east" where
+	 * a rod lets it one way, else its "Resistance" across, or "Lossless"; several cores, how many
+	 * lines. Null for a miniature that carries nothing.
 	 */
 	public static String describe(Level level, BlockPos pos, BlockState state) {
 		if (!is(state)) return null;
@@ -442,6 +468,7 @@ public final class Miniatures {
 			for (int d = 0; d < live.length; d++) {
 				Device device = parts.devices().get(d);
 				if (device.capacitor()) return "Capacitor " + live[d].shown() + "/15, holds " + device.capacity();
+				if (device.kind() == Kind.GATE) return "Gate, control " + (int) live[d].level + "/15";
 				if (device.kind() == Kind.CELL) return "Cell, " + device.iron().length + (device.iron().length == 1 ? " chain" : " chains") + " left";
 			}
 			long coils = parts.devices().stream().filter(Device::coil).count();
@@ -484,7 +511,7 @@ public final class Miniatures {
 		synchronized (KNOWN) {
 			KNOWN.computeIfAbsent(level, l -> new HashMap<>()).put(pos.immutable(), version);
 		}
-		// A part with a capacitor or coil in it steps from now on.
+		// A part with a device in it steps from now on.
 		if (!parts.devices().isEmpty()) live(level, pos, parts);
 		return parts;
 	}
@@ -534,8 +561,8 @@ public final class Miniatures {
 		return false;
 	}
 
-	public static void blow(ServerLevel level, BlockPos pos) {
 	/** Blows a miniature's fuse: its chain cells cleared, and the lines beside it woken next tick. */
+	public static void blow(ServerLevel level, BlockPos pos) {
 		if (MinicraftCells.blow(level, pos) == 0) return;
 		synchronized (PENDING) {
 			PENDING.computeIfAbsent(level, l -> new HashSet<>()).add(pos.immutable());

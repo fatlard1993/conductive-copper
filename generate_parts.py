@@ -170,6 +170,17 @@ PARTS["galvanic_cell"] = shapeless(["#minecraft:wool", "minecraft:copper_ingot",
         (state("minecraft:iron_chain", axis="z", waterlogged="false"), [(MID, MID, MID - 1), (MID, MID, MID + 1)]),
     ])))
 
+# A quartz gate: a quartz pillar cell along the line, a copper core out to the west pin and another
+# to the east, and a third from its north side out to a north pin, the control. Six copper cells,
+# one ingot; one quartz pillar cell, a pillar.
+PARTS["quartz_gate"] = shapeless(["#minecraft:wool", "minecraft:copper_ingot", "minecraft:quartz_pillar"],
+    result("Quartz Gate", *build([
+        (copper, [(0, MID, MID), (1, MID, MID)]),
+        (copper, [(3, MID, MID), (4, MID, MID)]),
+        (copper, [(MID, MID, 0), (MID, MID, 1)]),
+        (state("minecraft:quartz_pillar", axis="x"), [(MID, MID, MID)]),
+    ])))
+
 
 def main():
     os.makedirs(RECIPES, exist_ok=True)
