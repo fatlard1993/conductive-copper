@@ -67,6 +67,19 @@ There are no component blocks to craft. A component is something you build out o
 
 A rod on the roof wants a line down to mud or water, as a real lightning conductor wants its earth.
 
+**Capacitor.** Two parallel plates of full copper blocks, one block apart, with a layer between them that does not conduct. What the layer is decides how much it holds:
+
+| Between the plates | Holds, per block |
+|--------------------|------------------|
+| Wool | 1 |
+| Glass | 2 |
+| Terracotta | 4 |
+| Glazed terracotta | 8 |
+
+Bigger plates hold more, one block of filling at a time. Air holds nothing, so two copper lines laid a block apart, a common compact layout, stay two plain lines.
+
+Feed either plate and the capacitor charges toward the feed's strength, fast at first and then slower; the more it holds, and the more its plates have weathered, the longer it takes. Both plates give their lines its charge, so when the feed goes the lines stay live while the charge lasts: a lamp that fades out instead of snapping off, or a delay measured in blocks of terracotta. A comparator reading a plate reads the charge, 0 to 15. It leaks slowly, four times as fast in rain or with water touching it, and a line to ground, mud or still water, empties it at once. Block Tip shows the charge and what it holds.
+
 ## Live Copper
 
 A copper line carrying a signal is live, and it does more than light a lamp.

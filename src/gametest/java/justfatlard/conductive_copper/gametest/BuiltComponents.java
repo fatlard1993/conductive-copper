@@ -16,7 +16,9 @@ import net.minecraft.world.level.block.state.BlockState;
 /**
  * Components built from blocks that follow the rules, not crafted ones: a lightning rod in a
  * copper run passes a signal from its base to its tip and not back; lightning on a rod joined to
- * a line blows the iron chains in it, goes to ground through mud instead, or with neither arcs.
+ * a line blows the iron chains in it, goes to ground through mud instead, or with neither arcs;
+ * two copper plates with wool between them hold a charge after their feed is gone, until grounded,
+ * and the same plates with only air between hold nothing.
  *
  * <p>Full level only.
  */
@@ -37,7 +39,7 @@ public final class BuiltComponents implements FabricClientGameTest {
 
 			server.runOnServer(s -> {
 				ServerLevel level = s.overworld();
-				for (int x = -2; x <= 10; x++) for (int z = -2; z <= 18; z++) for (int y = -1; y <= 2; y++) {
+				for (int x = -2; x <= 10; x++) for (int z = -2; z <= 26; z++) for (int y = -1; y <= 2; y++) {
 					level.setBlockAndUpdate(origin.offset(x, y, z), (y == -1 ? Blocks.STONE : Blocks.AIR).defaultBlockState());
 				}
 			});
@@ -105,6 +107,45 @@ public final class BuiltComponents implements FabricClientGameTest {
 				return pig.getHealth();
 			});
 			check(health < 10, "a pig standing on an ungrounded, unfused line was not shocked by the arc: health " + health);
+
+			// Plates two blocks high, wool between: fed on one, a lamp on the other.
+			BlockPos cap = origin.south(19), gap = origin.south(23);
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				for (BlockPos lane : new BlockPos[] {cap, gap}) {
+					for (int y = 0; y <= 1; y++) {
+						level.setBlockAndUpdate(lane.east(1).above(y), copper);
+						level.setBlockAndUpdate(lane.east(3).above(y), copper);
+					}
+					level.setBlockAndUpdate(lane.east(4), Blocks.REDSTONE_LAMP.defaultBlockState());
+				}
+				for (int y = 0; y <= 1; y++) level.setBlockAndUpdate(cap.east(2).above(y), Blocks.WOOL.white().defaultBlockState());
+				level.setBlockAndUpdate(cap, Blocks.REDSTONE_BLOCK.defaultBlockState());
+				level.setBlockAndUpdate(gap, Blocks.REDSTONE_BLOCK.defaultBlockState());
+			});
+			context.waitTicks(80);
+			check(lit(server, cap.east(4)), "a capacitor fed on one plate did not light the lamp on the other");
+			check(!lit(server, gap.east(4)), "plates with only air between them passed a signal across");
+			server.runOnServer(s -> s.overworld().setBlockAndUpdate(cap, Blocks.STONE.defaultBlockState()));
+			context.waitTicks(20);
+			check(lit(server, cap.east(4)), "the capacitor let go of its charge as soon as its feed was gone");
+			int held = server.computeOnServer(s -> justfatlard.conductive_copper.Capacitors.at(s.overworld(), cap.east(3)));
+			check(held >= 10, "the capacitor held " + held + " a second after its feed went, not 10 or more");
+			// A comparator behind a plate reads the charge.
+			server.runOnServer(s -> s.overworld().setBlockAndUpdate(cap.east(3).north(), Blocks.COMPARATOR.defaultBlockState()
+				.setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, net.minecraft.core.Direction.SOUTH)));
+			context.waitTicks(4);
+			int[] read = server.computeOnServer(s -> {
+				ServerLevel level = s.overworld();
+				int out = ((net.minecraft.world.level.block.entity.ComparatorBlockEntity) level.getBlockEntity(cap.east(3).north())).getOutputSignal();
+				return new int[] {out, justfatlard.conductive_copper.Capacitors.at(level, cap.east(3))};
+			});
+			check(read[0] > 0 && Math.abs(read[0] - read[1]) <= 1, "a comparator behind a plate holding " + read[1] + " read " + read[0]);
+			server.runOnServer(s -> s.overworld().setBlockAndUpdate(cap.east(3).north(), Blocks.AIR.defaultBlockState()));
+			// Mud touching the far plate grounds it, and it empties.
+			server.runOnServer(s -> s.overworld().setBlockAndUpdate(cap.east(3).south(), Blocks.MUD.defaultBlockState()));
+			context.waitTicks(30);
+			check(!lit(server, cap.east(4)), "a grounded capacitor kept the lamp lit");
 		}
 		context.waitTicks(10);
 	}
