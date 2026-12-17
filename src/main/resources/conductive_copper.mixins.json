@@ -9,7 +9,8 @@
     "CopperPowerEmissionMixin",
     "CopperRemovalMixin",
     "CopperPlacementMixin",
-    "ShockMixin"
+    "ShockMixin",
+    "LightningTargets"
   ],
   "injectors": {
     "defaultRequire": 1

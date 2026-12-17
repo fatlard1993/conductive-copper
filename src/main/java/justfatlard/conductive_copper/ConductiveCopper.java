@@ -429,6 +429,10 @@ public class ConductiveCopper implements ModInitializer {
     public void onInitialize() {
         justfatlard.conductive_copper.block.MetalSlabs.register();
 
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_LEVEL_TICK.register(level -> {
+            Storms.tick(level);
+        });
+
         if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("block-tip")) {
             justfatlard.conductive_copper.integration.CopperTipRegistration.register();
         }
