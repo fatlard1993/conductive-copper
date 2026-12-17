@@ -24,6 +24,10 @@ import java.util.PriorityQueue;
  * {@link #WARM} and up melts snow and ice, {@link #HOT} and up burns.
  *
  * <p>Worked out when asked, as a signal is, and remembered for the rest of the tick.
+ *
+ * <p>Temperature also changes what metal costs a signal: hot metal loses one more a block, cold
+ * metal one less, never below nothing. So chilling wins back a stage of weathering, and new copper
+ * or gold gains nothing from it: copper is no superconductor.
  */
 public final class Heat {
 	private Heat() {}
@@ -83,6 +87,10 @@ public final class Heat {
 			}
 			return known;
 		}
+	}
+
+	public static void forgetCached() {
+		CACHE.get().known.clear();
 	}
 
 	/** This block's temperature, or 0 if it carries no heat. */
@@ -179,6 +187,13 @@ public final class Heat {
 			coldest = Math.max(coldest, -at(level, next));
 		}
 		return coldest;
+	}
+
+	/** A conductor's signal loss, given its temperature. */
+	public static int adjust(int resistance, int temperature) {
+		if (temperature >= HOT) return resistance + 1;
+		if (temperature <= -HOT) return Math.max(0, resistance - 1);
+		return resistance;
 	}
 
 	public static String describe(int temperature) {

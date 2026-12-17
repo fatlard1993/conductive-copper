@@ -211,7 +211,11 @@ public class ConductiveCopper implements ModInitializer {
      * only its place can say. Everything else costs what its state costs.
      */
     public static int getResistance(Level world, BlockPos pos, BlockState state) {
-        if (!isWater(state) || isFlowing(state)) return getResistance(state);
+        if (!isWater(state) || isFlowing(state)) {
+            int resistance = getResistance(state);
+            if (resistance == Integer.MAX_VALUE || !Heat.carries(state)) return resistance;
+            return Heat.adjust(resistance, Heat.at(world, pos));
+        }
         for (Direction dir : Direction.values()) {
             BlockPos beside = pos.relative(dir);
             if (loaded(world, beside) && world.getBlockState(beside).is(Blocks.POTENT_SULFUR)) return SULFUR_WATER;

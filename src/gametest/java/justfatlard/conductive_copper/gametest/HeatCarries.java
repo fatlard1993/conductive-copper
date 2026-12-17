@@ -155,10 +155,30 @@ public final class HeatCarries implements FabricClientGameTest {
 			int past = heat(server, quench.east(3));
 			check(past == 0, "heat still crossed the quenched block: " + past);
 
+			// The same exposed copper lane three times over: plain, chilled by blue ice under its first
+			// block, heated by a magma block there. Cold metal loses less, hot metal more.
+			BlockPos lanes = origin.south(16);
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				for (int lane = 0; lane < 3; lane++) {
+					BlockPos at = lanes.south(lane * 3);
+					level.setBlockAndUpdate(at, Blocks.REDSTONE_BLOCK.defaultBlockState());
+					for (int i = 1; i <= 5; i++) level.setBlockAndUpdate(at.east(i), Blocks.COPPER_BLOCK.waxed().exposed().defaultBlockState());
+				}
+				level.setBlockAndUpdate(lanes.south(3).east().below(), Blocks.BLUE_ICE.defaultBlockState());
+				level.setBlockAndUpdate(lanes.south(6).east().below(), Blocks.MAGMA_BLOCK.defaultBlockState());
+			});
+			context.waitTicks(SETTLE);
+			int plain = signal(server, lanes.east(5)), cooled = signal(server, lanes.south(3).east(5)), heated = signal(server, lanes.south(6).east(5));
+			check(cooled > plain && plain > heated,
+				"exposed copper read " + cooled + " chilled, " + plain + " plain and " + heated + " heated, not falling in that order");
 		}
 		context.waitTicks(10);
 	}
 
+	private static int signal(TestServerContext server, BlockPos pos) {
+		return server.computeOnServer(s -> justfatlard.conductive_copper.ConductiveCopper.signalAt(s.overworld(), pos));
+	}
 
 	private static int heat(TestServerContext server, BlockPos pos) {
 		return server.computeOnServer(s -> Heat.at(s.overworld(), pos));
