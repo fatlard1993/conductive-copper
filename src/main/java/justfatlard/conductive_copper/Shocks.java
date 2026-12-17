@@ -1,0 +1,54 @@
+package justfatlard.conductive_copper;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.block.state.BlockState;
+
+/**
+ * A wet creature touching a live conductor is hurt by it: standing on powered copper in the rain
+ * or with its feet in water, or swimming in water that carries a signal.
+ *
+ * <p>Wet is the game's own wet, in water or rain, so a dry mob crosses a live floor unharmed and
+ * a carpet laid over it keeps everyone off the copper. Read every ten ticks, which is as often
+ * as a creature can be hurt at all.
+ */
+public final class Shocks {
+	private Shocks() {}
+
+	public static final ResourceKey<DamageType> SHOCK =
+		ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath(ConductiveCopper.MOD_ID, "shock"));
+
+	private static final int EVERY = 10;
+
+	public static void tick(LivingEntity entity) {
+		if (!(entity.level() instanceof ServerLevel level)) return;
+		if ((entity.tickCount + entity.getId()) % EVERY != 0) return;
+		if (entity.isSpectator() || !entity.isInWaterOrRain()) return;
+
+		int strength = 0;
+		BlockPos feet = entity.blockPosition();
+		if (entity.isInWater() && LiveWater.mayBeLive(level, feet)
+				&& ConductiveCopper.isWater(level.getBlockState(feet))) {
+			strength = ConductiveCopper.signalAt(level, feet);
+		}
+		if (strength == 0 && entity.onGround()) {
+			BlockPos on = entity.getOnPos();
+			BlockState under = level.getBlockState(on);
+			if (ConductiveCopper.isConductor(under, Direction.UP)) strength = ConductiveCopper.signalAt(level, on);
+		}
+		if (strength <= 0) return;
+
+		DamageSource source = new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(SHOCK));
+		entity.hurtServer(level, source, strength >= 8 ? 2 : 1);
+		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, entity.getX(), entity.getY() + entity.getBbHeight() / 2, entity.getZ(),
+			6, entity.getBbWidth() / 2, entity.getBbHeight() / 2, entity.getBbWidth() / 2, 0.1);
+	}
+}

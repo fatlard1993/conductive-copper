@@ -14,7 +14,8 @@
 			"justfatlard.conductive_copper.gametest.MixedSlabFaces",
 			"justfatlard.conductive_copper.gametest.ShapedCopper",
 			"justfatlard.conductive_copper.gametest.LoadedEdge",
-			"justfatlard.conductive_copper.gametest.MetalsAndWater"
+			"justfatlard.conductive_copper.gametest.MetalsAndWater",
+			"justfatlard.conductive_copper.gametest.LiveCopper"
 		]
 	},
 	"depends": {

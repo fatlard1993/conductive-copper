@@ -53,6 +53,12 @@ With [mixed-slabs](https://github.com/fatlard1993/mixed-slabs) installed, a cut 
 
 With [block-tip](https://github.com/fatlard1993/block-tip) installed, looking at any conductor shows the strength it is carrying right now, first, then what it costs a signal crossing it.
 
+## Live Copper
+
+A copper line carrying a signal is live, and it does more than light a lamp.
+
+**Shocks.** A wet creature, one in water or out in the rain, standing on live metal is hurt by it, as a magma block hurts, and so is anything swimming in water a live line reaches. A dry creature crosses a live floor unharmed, and carpet laid over the copper keeps everyone off it: an electric fence for a pen, or a trap you switch on.
+
 ## Limits
 
 A copper line of more than **256 blocks** still carries, but its far end may get less signal than it should.

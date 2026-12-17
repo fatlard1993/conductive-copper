@@ -133,6 +133,15 @@ public final class NetworkWake {
             }
         }
 
+        Set<BlockPos> water = new HashSet<>();
+        for (Map.Entry<BlockPos, Integer> node : waterRun.entrySet()) {
+            BlockState state = world.getBlockState(node.getKey());
+            if (ConductiveCopper.isWater(state)) {
+                water.add(node.getKey());
+            }
+        }
+        LiveWater.walked(world, water, powered);
+
         QuietNetworks.walked(world, waterRun.keySet(), whole && !powered);
     }
 }

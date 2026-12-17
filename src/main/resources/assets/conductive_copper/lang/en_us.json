@@ -1,4 +1,6 @@
 {
   "block.conductive_copper.gold_slab": "Gold Slab",
-  "block.conductive_copper.iron_slab": "Iron Slab"
+  "block.conductive_copper.iron_slab": "Iron Slab",
+  "death.attack.conductive_copper.shock": "%1$s was shocked",
+  "death.attack.conductive_copper.shock.player": "%1$s was shocked while fighting %2$s"
 }
