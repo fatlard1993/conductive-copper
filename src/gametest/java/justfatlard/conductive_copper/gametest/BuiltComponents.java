@@ -18,7 +18,8 @@ import net.minecraft.world.level.block.state.BlockState;
  * copper run passes a signal from its base to its tip and not back; lightning on a rod joined to
  * a line blows the iron chains in it, goes to ground through mud instead, or with neither arcs;
  * two copper plates with wool between them hold a charge after their feed is gone, until grounded,
- * and the same plates with only air between hold nothing.
+ * and the same plates with only air between hold nothing; still water by potent sulfur with copper
+ * and an iron chain in it drives the copper weakly, until its iron is eaten.
  *
  * <p>Full level only.
  */
@@ -39,7 +40,7 @@ public final class BuiltComponents implements FabricClientGameTest {
 
 			server.runOnServer(s -> {
 				ServerLevel level = s.overworld();
-				for (int x = -2; x <= 10; x++) for (int z = -2; z <= 26; z++) for (int y = -1; y <= 2; y++) {
+				for (int x = -2; x <= 10; x++) for (int z = -2; z <= 32; z++) for (int y = -1; y <= 2; y++) {
 					level.setBlockAndUpdate(origin.offset(x, y, z), (y == -1 ? Blocks.STONE : Blocks.AIR).defaultBlockState());
 				}
 			});
@@ -146,6 +147,30 @@ public final class BuiltComponents implements FabricClientGameTest {
 			server.runOnServer(s -> s.overworld().setBlockAndUpdate(cap.east(3).south(), Blocks.MUD.defaultBlockState()));
 			context.waitTicks(30);
 			check(!lit(server, cap.east(4)), "a grounded capacitor kept the lamp lit");
+
+			// A galvanic cell: water walled by potent sulfur, copper, an iron chain and glass, and a
+			// lamp off the copper.
+			BlockPos water = origin.south(28).east(2);
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				level.setBlockAndUpdate(water.north(), Blocks.POTENT_SULFUR.defaultBlockState());
+				level.setBlockAndUpdate(water.west(), Blocks.GLASS.defaultBlockState());
+				level.setBlockAndUpdate(water.east(), chain);
+				level.setBlockAndUpdate(water.south(), copper);
+				level.setBlockAndUpdate(water.south(2), Blocks.REDSTONE_LAMP.defaultBlockState());
+				level.setBlockAndUpdate(water, Blocks.WATER.defaultBlockState());
+			});
+			context.waitTicks(SETTLE);
+			int cell = server.computeOnServer(s -> justfatlard.conductive_copper.ConductiveCopper.signalAt(s.overworld(), water.south()));
+			check(cell == justfatlard.conductive_copper.Cells.STRENGTH, "a galvanic cell's copper carried " + cell + ", not " + justfatlard.conductive_copper.Cells.STRENGTH);
+			check(lit(server, water.south(2)), "a galvanic cell did not light the lamp off its copper");
+			String cellLabel = server.computeOnServer(s -> justfatlard.conductive_copper.Cells.describe(s.overworld(), water.south()));
+			check(("Galvanic cell " + justfatlard.conductive_copper.Cells.STRENGTH + "/15").equals(cellLabel), "Block Tip reads \"" + cellLabel + "\" on a cell's copper");
+			// It eats its iron; with none left it is spent.
+			server.runOnServer(s -> justfatlard.conductive_copper.Cells.useIron(s.overworld(), water));
+			context.waitTicks(SETTLE);
+			check(!is(server, water.east(), Blocks.IRON_CHAIN), "the cell did not eat its iron chain");
+			check(!lit(server, water.south(2)), "a cell with no iron left still lit the lamp");
 		}
 		context.waitTicks(10);
 	}

@@ -80,6 +80,8 @@ Bigger plates hold more, one block of filling at a time. Air holds nothing, so t
 
 Feed either plate and the capacitor charges toward the feed's strength, fast at first and then slower; the more it holds, and the more its plates have weathered, the longer it takes. Both plates give their lines its charge, so when the feed goes the lines stay live while the charge lasts: a lamp that fades out instead of snapping off, or a delay measured in blocks of terracotta. A comparator reading a plate reads the charge, 0 to 15. It leaks slowly, four times as fast in rain or with water touching it, and a line to ground, mud or still water, empties it at once. Block Tip shows the charge and what it holds.
 
+**Galvanic cell.** A still water source touching potent sulfur is acid. Dip copper and an iron chain in it, both touching the water, and the copper carries a weak, steady 4 for as long as there is iron to eat: power with no redstone at all, far from anything. It eats one of its chains about once an in-game day, at random, and is spent when the last is gone; hang another and it starts again.
+
 ## Live Copper
 
 A copper line carrying a signal is live, and it does more than light a lamp.

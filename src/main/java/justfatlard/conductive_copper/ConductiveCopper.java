@@ -396,7 +396,7 @@ public class ConductiveCopper implements ModInitializer {
      * block above it instead and answers 0 here, as it should.
      */
     public static int ownSignal(Level world, BlockPos pos, BlockState state) {
-        int pulse = Math.max(Pulses.at(world, pos), Capacitors.at(world, pos));
+        int pulse = Math.max(Pulses.at(world, pos), Math.max(Capacitors.at(world, pos), Cells.at(world, pos)));
         if (!carriesSource(state)) return pulse;
         return Math.max(pulse, state.getDirectSignal(world, pos, Direction.UP));
     }
@@ -472,11 +472,13 @@ public class ConductiveCopper implements ModInitializer {
     public void onInitialize() {
         justfatlard.conductive_copper.block.MetalSlabs.register();
 
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> Cells.loaded(level, chunk));
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_LEVEL_TICK.register(level -> {
             Pulses.tick(level);
             Quench.tick(level);
             HeatChanges.tick(level);
             Capacitors.tick(level);
+            Cells.tick(level);
             Storms.tick(level);
             StaticCharge.tick(level);
         });

@@ -26,6 +26,7 @@ public final class CopperTipRegistration {
 			justfatlard.conductive_copper.Capacitors.Capacitor cap = justfatlard.conductive_copper.Capacitors.of(level, pos);
 			return cap == null ? null : "Capacitor " + cap.level() + "/15, holds " + cap.capacity();
 		});
+		BlockTipApi.describe((level, pos, state, player) -> justfatlard.conductive_copper.Cells.describe(level, pos));
 
 		BlockTipApi.describe((level, pos, state, player) -> {
 			if (!justfatlard.conductive_copper.Heat.carries(state)) return null;
