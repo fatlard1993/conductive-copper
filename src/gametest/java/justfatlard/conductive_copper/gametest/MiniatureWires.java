@@ -23,7 +23,8 @@ import java.util.List;
  * Insulated wires built as Minicraft miniatures: a copper core wrapped in wool, carrying a signal
  * from the copper at one pin to the copper at another and nowhere else. A straight wire, an elbow,
  * an elbow up, a T, a cross, and a crossover whose two lines pass without meeting; an iron core is
- * a resistor; a miniature of wool alone carries nothing, and a wire broken goes dark.
+ * a resistor; a lightning rod in a core is a diode, passing a signal only from its base to its tip;
+ * a miniature of wool alone carries nothing, and a wire broken goes dark.
  *
  * <p>Full level only.
  */
@@ -46,7 +47,7 @@ public final class MiniatureWires implements FabricClientGameTest {
 
 			server.runOnServer(s -> {
 				ServerLevel level = s.overworld();
-				for (int x = -2; x <= 12; x++) for (int z = -4; z <= 40; z++) for (int y = -1; y <= 4; y++) {
+				for (int x = -2; x <= 12; x++) for (int z = -4; z <= 52; z++) for (int y = -1; y <= 4; y++) {
 					level.setBlockAndUpdate(origin.offset(x, y, z), (y == -1 ? Blocks.STONE : Blocks.AIR).defaultBlockState());
 				}
 			});
@@ -103,6 +104,25 @@ public final class MiniatureWires implements FabricClientGameTest {
 			check(lit(server, over.south(2)), "the north-south line of a crossover carried nothing");
 			check(!lit(server, over.east(2)), "a crossover fed from the north lit its west-east line");
 
+			// A rod cell pointing east in a west-east core: fed from the west it passes, from the east not.
+			BlockPos forward = origin.offset(2, 0, 41), backward = origin.offset(2, 0, 46);
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				for (BlockPos wire : List.of(forward, backward)) {
+					place(level, wire, diode());
+					level.setBlockAndUpdate(wire.west(), copper());
+					level.setBlockAndUpdate(wire.east(), copper());
+				}
+				level.setBlockAndUpdate(forward.east(2), Blocks.REDSTONE_LAMP.defaultBlockState());
+				level.setBlockAndUpdate(backward.west(2), Blocks.REDSTONE_LAMP.defaultBlockState());
+				level.setBlockAndUpdate(forward.west(2), Blocks.REDSTONE_BLOCK.defaultBlockState());
+				level.setBlockAndUpdate(backward.east(2), Blocks.REDSTONE_BLOCK.defaultBlockState());
+			});
+			context.waitTicks(SETTLE);
+			int passed = signal(server, forward.east()), back = signal(server, backward.west());
+			check(passed > 0 && lit(server, forward.east(2)), "a diode fed at its base did not pass the signal to its tip: " + passed);
+			check(back == 0 && !lit(server, backward.west(2)), "a diode fed at its tip let the signal back to its base: " + back);
+
 			// A wire broken: the lamp past it goes dark.
 			server.runOnServer(s -> s.overworld().setBlockAndUpdate(straight, Blocks.AIR.defaultBlockState()));
 			context.waitTicks(SETTLE);
@@ -131,6 +151,17 @@ public final class MiniatureWires implements FabricClientGameTest {
 		}
 		BlockState fill = core == null ? Blocks.WOOL.white().defaultBlockState() : core;
 		return new Miniature(N, List.of(Blocks.WOOL.white().defaultBlockState(), fill), cells).toItem();
+	}
+
+	/** A copper core west to east, wool around it, with a lightning rod cell in the middle pointing east. */
+	private static ItemStack diode() {
+		byte[] cells = new byte[N * N * N];
+		java.util.Arrays.fill(cells, (byte) 1);
+		for (int x = 0; x < N; x++) cells[(MID * N + MID) * N + x] = 2;
+		cells[(MID * N + MID) * N + MID] = 3;
+		BlockState rod = Blocks.LIGHTNING_ROD.waxed().unaffected().defaultBlockState()
+			.setValue(net.minecraft.world.level.block.DirectionalBlock.FACING, Direction.EAST);
+		return new Miniature(N, List.of(Blocks.WOOL.white().defaultBlockState(), copper(), rod), cells).toItem();
 	}
 
 	/** West to east along row 1, north to south along row 4, wool between: two lines passing. */

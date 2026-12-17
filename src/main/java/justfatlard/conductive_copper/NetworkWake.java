@@ -94,7 +94,7 @@ public final class NetworkWake {
 
                 if (justfatlard.conductive_copper.integration.Miniatures.is(neighborState)) {
                     // Through a miniature to the lines its copper joins this one to.
-                    for (justfatlard.conductive_copper.integration.Miniatures.Exit exit : justfatlard.conductive_copper.integration.Miniatures.exits(world, neighborPos, dir.getOpposite())) {
+                    for (justfatlard.conductive_copper.integration.Miniatures.Exit exit : justfatlard.conductive_copper.integration.Miniatures.joined(world, neighborPos, dir.getOpposite())) {
                         if (!ConductiveCopper.loaded(world, exit.beyond())) {
                             whole = false;
                             continue;

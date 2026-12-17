@@ -381,7 +381,7 @@ public class ConductiveCopper implements ModInitializer {
     }
 
     /** Whether the walk, at a block in {@code here}, may step {@code dir} onto {@code there}. */
-    private static boolean diodeAllows(BlockState here, BlockState there, Direction dir) {
+    public static boolean diodeAllows(BlockState here, BlockState there, Direction dir) {
         if (isRod(here) && dir != tip(here).getOpposite()) return false;
         return !isRod(there) || dir == tip(there).getOpposite();
     }

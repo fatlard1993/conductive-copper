@@ -48,11 +48,19 @@ public final class Miniatures {
 	/** A way out of a miniature: the block past the face it leaves by, and what the crossing costs. */
 	public record Exit(BlockPos beyond, Direction face, int cost) {}
 
-	/** One core: the wool colour it is wrapped in, or null, and its crossing costs, face to face. */
-	public record Core(Block colour, int[][] cost) {
+	/**
+	 * One core: the wool colour it is wrapped in, or null, the faces it has pins on, and its
+	 * crossing costs, face to face, from the reader's side to the source's: one way through a rod.
+	 */
+	public record Core(Block colour, boolean[] pinFaces, int[][] cost) {
 		boolean pins(Direction face) {
-			for (int c : cost[face.ordinal()]) if (c >= 0) return true;
-			return false;
+			return pinFaces[face.ordinal()];
+		}
+
+		/** What crossing costs, -1 for no way across; undirected, any two pinned faces are joined. */
+		int crossing(Direction in, Direction out, boolean directed) {
+			if (!directed) return pins(in) && pins(out) ? 0 : -1;
+			return cost[in.ordinal()][out.ordinal()];
 		}
 	}
 
@@ -73,11 +81,20 @@ public final class Miniatures {
 	}
 
 	/**
-	 * Where a signal entering this miniature by face {@code in} from a full block can come out, and
-	 * at what cost: the full blocks past the faces its cores reach, through any run of miniatures
-	 * after it, core meeting core by colour.
+	 * Where the signal walk entering this miniature by face {@code in} from a full block comes out,
+	 * and at what cost: the full blocks past the faces its cores reach, through any run of
+	 * miniatures after it, core meeting core by colour, a rod cell letting it only one way.
 	 */
 	public static List<Exit> exits(Level level, BlockPos pos, Direction in) {
+		return exits(level, pos, in, true);
+	}
+
+	/** Every full block joined to this face through the run of miniatures, whichever way a rod points. */
+	public static List<Exit> joined(Level level, BlockPos pos, Direction in) {
+		return exits(level, pos, in, false);
+	}
+
+	private static List<Exit> exits(Level level, BlockPos pos, Direction in, boolean directed) {
 		record Visit(BlockPos pos, int core) {}
 		record Step(BlockPos pos, int core, Direction in, int cost) {}
 		List<Exit> exits = new ArrayList<>(2);
@@ -95,7 +112,7 @@ public final class Miniatures {
 			best.put(key, step.cost());
 			Core core = cores(level, step.pos()).get(step.core());
 			for (Direction face : Direction.values()) {
-				int c = core.cost()[step.in().ordinal()][face.ordinal()];
+				int c = core.crossing(step.in(), face, directed);
 				if (face == step.in() || c < 0) continue;
 				BlockPos beyond = step.pos().relative(face);
 				int total = step.cost() + c;
@@ -185,7 +202,7 @@ public final class Miniatures {
 				if (ConductiveCopper.isConductor(state)) lines.add(next);
 				// A neighbour that is itself a miniature: the lines past the run it starts.
 				if (is(state)) for (Direction in : Direction.values()) {
-					for (Exit exit : exits(level, next, in)) lines.add(exit.beyond());
+					for (Exit exit : joined(level, next, in)) lines.add(exit.beyond());
 				}
 			}
 			for (BlockPos line : lines) {

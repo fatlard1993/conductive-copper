@@ -175,7 +175,7 @@ public final class Surges {
 				if (line.contains(next) || !ConductiveCopper.loaded(level, next)) continue;
 				BlockState there = level.getBlockState(next);
 				if (ConductiveCopper.isConductor(here, dir) && justfatlard.conductive_copper.integration.Miniatures.is(there)) {
-					for (justfatlard.conductive_copper.integration.Miniatures.Exit exit : justfatlard.conductive_copper.integration.Miniatures.exits(level, next, dir.getOpposite())) {
+					for (justfatlard.conductive_copper.integration.Miniatures.Exit exit : justfatlard.conductive_copper.integration.Miniatures.joined(level, next, dir.getOpposite())) {
 						if (line.contains(exit.beyond()) || !ConductiveCopper.loaded(level, exit.beyond())) continue;
 						if (!ConductiveCopper.isConductor(level.getBlockState(exit.beyond()), exit.face().getOpposite())) continue;
 						line.add(exit.beyond());

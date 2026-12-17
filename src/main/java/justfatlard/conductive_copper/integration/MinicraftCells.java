@@ -65,30 +65,38 @@ final class MinicraftCells {
 				for (Direction dir : Direction.values()) {
 					int next = step(i, n, dir);
 					if (next < 0) continue;
-					if (price[next] >= 0) {
+					if (price[next] >= 0 && joined(state[i], state[next], dir)) {
 						if (core[next] < 0) {
 							core[next] = id;
 							frontier.add(next);
 						}
-					} else if (state[next].is(BlockTags.WOOL)) {
+					} else if (price[next] < 0 && state[next].is(BlockTags.WOOL)) {
 						wrap.merge(state[next].getBlock(), 1, Integer::sum);
 					}
 				}
 			}
 			Block colour = wrap.entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey).orElse(null);
-			cores.add(new Miniatures.Core(colour, crossings(members, price, n)));
+			boolean[] pins = new boolean[6];
+			for (int i : members) for (Direction face : Direction.values()) {
+				if (onFace(i, n, face) && ConductiveCopper.isConductor(state[i], face)) pins[face.ordinal()] = true;
+			}
+			cores.add(new Miniatures.Core(colour, pins, crossings(members, state, price, n)));
 		}
 		return cores;
 	}
 
-	private static int[][] crossings(List<Integer> members, int[] price, int n) {
+	/**
+	 * Costs a walk pays from the reader's side to the source's: so a lightning rod cell in a core
+	 * lets it step only as a rod block does, and the costs are one way where a rod is.
+	 */
+	private static int[][] crossings(List<Integer> members, BlockState[] state, int[] price, int n) {
 		int[][] cost = new int[6][6];
 		for (int[] row : cost) Arrays.fill(row, -1);
 		for (Direction in : Direction.values()) {
 			Map<Integer, Integer> dist = new HashMap<>();
 			PriorityQueue<int[]> queue = new PriorityQueue<>((a, b) -> Integer.compare(a[1], b[1]));
 			for (int i : members) {
-				if (onFace(i, n, in)) {
+				if (onFace(i, n, in) && ConductiveCopper.isConductor(state[i], in)) {
 					dist.put(i, price[i]);
 					queue.add(new int[] {i, price[i]});
 				}
@@ -99,7 +107,8 @@ final class MinicraftCells {
 				if (at[1] > dist.get(at[0])) continue;
 				for (Direction dir : Direction.values()) {
 					int next = step(at[0], n, dir);
-					if (next < 0 || price[next] < 0) continue;
+					if (next < 0 || price[next] < 0 || !joined(state[at[0]], state[next], dir)) continue;
+					if (!ConductiveCopper.diodeAllows(state[at[0]], state[next], dir)) continue;
 					int through = at[1] + price[next];
 					if (through >= dist.getOrDefault(next, Integer.MAX_VALUE)) continue;
 					dist.put(next, through);
@@ -110,7 +119,7 @@ final class MinicraftCells {
 				if (out == in) continue;
 				int best = Integer.MAX_VALUE;
 				for (Map.Entry<Integer, Integer> reached : dist.entrySet()) {
-					if (onFace(reached.getKey(), n, out)) best = Math.min(best, reached.getValue());
+					if (onFace(reached.getKey(), n, out) && ConductiveCopper.isConductor(state[reached.getKey()], out)) best = Math.min(best, reached.getValue());
 				}
 				if (best != Integer.MAX_VALUE) cost[in.ordinal()][out.ordinal()] = Math.round((float) best / n);
 			}
@@ -125,9 +134,14 @@ final class MinicraftCells {
 		return (y * n + z) * n + x;
 	}
 
-	/** A cell's resistance, or -1 if it carries nothing. A diode needs a whole block to point. */
+	/** Whether two touching conductor cells carry between them: a rod only along its length. */
+	private static boolean joined(BlockState here, BlockState there, Direction dir) {
+		return ConductiveCopper.isConductor(here, dir) && ConductiveCopper.isConductor(there, dir.getOpposite());
+	}
+
+	/** A cell's resistance, or -1 if it carries nothing. */
 	private static int price(BlockState state) {
-		if (!ConductiveCopper.isConductor(state.getBlock()) || ConductiveCopper.isRod(state)) return -1;
+		if (!ConductiveCopper.isConductor(state.getBlock())) return -1;
 		int resistance = ConductiveCopper.getResistance(state);
 		return resistance == Integer.MAX_VALUE ? -1 : resistance;
 	}
