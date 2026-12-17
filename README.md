@@ -6,6 +6,8 @@ The copper that carries: full blocks, cut, chiseled, grates, cut copper stairs a
 
 Iron carries one as well, but it is a poor conductor and costs as much as fully oxidized copper: iron bars, iron chains and plain rails, good for a short link and no further. Powered, detector and activator rails stay redstone components, reading the line rather than carrying it.
 
+Still water carries a signal, losing four strength a block, so a signal crosses three blocks of it and no more. Flowing water carries nothing. Copper holding water, such as a waterlogged slab, grate or stair, costs what its copper costs and conducts through its water too: a waterlogged bottom slab carries a signal up into the block above it, where a dry one would not. Water held by anything else, such as a waterlogged stone stair, carries nothing.
+
 A block a lever, button or repeater powers passes that on to copper beside it, as it would to dust, and a signal takes the route through copper and gold that costs it least. A copper bulb toggles when a signal arrives, and shows itself powered while it has one.
 
 ## Learning It
@@ -28,6 +30,7 @@ The mast stays up afterwards. It works now.
 | Oxidized | 3 |
 | Gold block | 0 (never changes) |
 | Iron bars, chains and rails | 3 (never changes) |
+| Still water | 4 |
 
 ## Examples
 
@@ -37,7 +40,7 @@ Starting with a lever (power level 15):
 - **5 weathered copper blocks** → Signal strength 5 (15 - 5×2)
 - **5 oxidized copper blocks** → Signal strength 0 (15 - 5×3 = 0)
 
-Mix different oxidation levels to control signal decay. The mod automatically finds the lowest-resistance path through your network, and copper, gold and iron join freely.
+Mix different oxidation levels to control signal decay. The mod automatically finds the lowest-resistance path through your network, and copper, gold, iron and water join freely.
 
 Slabs and stairs conduct only through the faces their copper touches. A bottom slab carries a signal down and sideways but not up into the block above it, and a bottom slab beside a top slab does not connect at all; stairs join each other only where their copper meets.
 

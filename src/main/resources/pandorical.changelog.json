@@ -1,7 +1,7 @@
 {
 	"group": "Redstone",
 	"overview": [
-		"Copper blocks carry redstone, up walls where dust cannot climb. Fresh copper loses nothing, each stage of weathering eats more of the signal, and gold never loses any."
+		"Copper blocks carry redstone, up walls where dust cannot climb. Fresh copper loses nothing, each stage of weathering eats more of the signal, gold never loses any, and iron and still water carry it a short way."
 	],
 	"versions": {
 		"1.1.14": [

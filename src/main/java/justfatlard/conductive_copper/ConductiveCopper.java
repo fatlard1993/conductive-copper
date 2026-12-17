@@ -87,6 +87,12 @@ public class ConductiveCopper implements ModInitializer {
         RESISTANCE.put(Blocks.RAIL, IRON);
     }
 
+    /** What a block of still water costs: a signal crosses three and dies in the fourth. */
+    public static final int WATER = 4;
+
+    /** How many blocks of water in a row a signal can cross and still be felt past them. */
+    public static final int WATER_REACH = 15 / WATER;
+
     /** Registers all eight weathering/waxed variants of a copper block family. */
     private static void addFamily(WeatheringCopperCollection<Block> family, boolean isBulb) {
         WeatheringCopperCollection.ByState<Block> unwaxed = family.weathering();
@@ -168,6 +174,7 @@ public class ConductiveCopper implements ModInitializer {
      */
     public static int getResistance(BlockState state) {
         Block block = state.getBlock();
+        if (isStillWater(state)) return WATER;
         int direct = getResistance(block);
         if (direct != Integer.MAX_VALUE || !MixedSlabIntegration.mightBeMixedSlab(block)) return direct;
 
@@ -188,9 +195,23 @@ public class ConductiveCopper implements ModInitializer {
         return CONDUCTORS.contains(block);
     }
 
+    /**
+     * A water source carries a signal; flowing water does not, nor does water held by a block that
+     * does not conduct, such as a waterlogged stone stair. Water held by a conductor is that
+     * conductor's: it costs what the metal costs, and joins it to the water around it.
+     */
+    public static boolean isStillWater(BlockState state) {
+        return state.getBlock() == Blocks.WATER && state.getFluidState().isSource();
+    }
+
+    private static boolean holdsWater(BlockState state) {
+        return state.getFluidState().isSource() && state.getBlock() != Blocks.WATER;
+    }
+
     public static boolean isConductor(BlockState state) {
         Block block = state.getBlock();
         if (isConductor(block)) return true;
+        if (isStillWater(state)) return true;
         if (!MixedSlabIntegration.mightBeMixedSlab(block)) return false;
 
         // A cut copper slab built into a mixed slab is still copper and still touching its
@@ -221,7 +242,12 @@ public class ConductiveCopper implements ModInitializer {
      */
     public static int copperEighths(BlockState state) {
         Block block = state.getBlock();
-        if (isConductor(block)) return SHAPED.computeIfAbsent(state, ConductiveCopper::eighthsOfShape);
+        if (isConductor(block)) {
+            // The water in a waterlogged slab or stair fills the rest of the block, and conducts.
+            if (holdsWater(state)) return FULL;
+            return SHAPED.computeIfAbsent(state, ConductiveCopper::eighthsOfShape);
+        }
+        if (isStillWater(state)) return FULL;
         if (!MixedSlabIntegration.mightBeMixedSlab(block)) return 0;
 
         List<Block> halves = MixedSlabIntegration.halvesOf(state);

@@ -7,7 +7,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayDeque;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Queue;
 import java.util.Set;
 
@@ -41,24 +43,31 @@ public final class NetworkWake {
         }
     }
 
+    /**
+     * Water is walked only as far as a signal could cross it: {@link ConductiveCopper#WATER_REACH}
+     * blocks of it in a row, counted from the last metal. Past that nothing a change here could
+     * reach is waiting, and a copper line on a beach would otherwise walk the ocean, every time
+     * kelp grew beside it.
+     */
     private static void propagateUpdates(Level world, BlockPos startPos) {
-        Set<BlockPos> visitedCopper = new HashSet<>();
+        Map<BlockPos, Integer> waterRun = new HashMap<>();
         Set<BlockPos> neighborsToUpdate = new HashSet<>();
         Queue<BlockPos> toVisit = new ArrayDeque<>();
         boolean powered = false;
         boolean whole = true;
 
         toVisit.add(startPos);
-        visitedCopper.add(startPos);
+        waterRun.put(startPos, ConductiveCopper.isStillWater(world.getBlockState(startPos)) ? 1 : 0);
 
         while (!toVisit.isEmpty()) {
-            if (visitedCopper.size() >= ConductiveCopper.MAX_NETWORK_SIZE) {
+            if (waterRun.size() >= ConductiveCopper.MAX_NETWORK_SIZE) {
                 whole = false;
                 break;
             }
 
             BlockPos current = toVisit.poll();
             BlockState currentState = world.getBlockState(current);
+            int run = waterRun.get(current);
             powered |= ConductiveCopper.carriesSource(currentState);
 
             for (Direction dir : Direction.values()) {
@@ -66,7 +75,8 @@ public final class NetworkWake {
 
                 BlockPos neighborPos = current.relative(dir);
 
-                if (visitedCopper.contains(neighborPos)) {
+                Integer seen = waterRun.get(neighborPos);
+                if (seen != null && seen <= run) {
                     continue;
                 }
 
@@ -82,7 +92,15 @@ public final class NetworkWake {
                 if (ConductiveCopper.isConductor(neighborState, dir.getOpposite())) {
                     if (!ConductiveCopper.touches(currentState, neighborState, dir)) continue;
 
-                    visitedCopper.add(neighborPos);
+                    int nextRun = ConductiveCopper.isStillWater(neighborState) ? run + 1 : 0;
+                    if (nextRun > ConductiveCopper.WATER_REACH) {
+                        // Not whole: a source out in the water could still reach back in here.
+                        whole = false;
+                        continue;
+                    }
+                    if (seen != null && seen <= nextRun) continue;
+                    // Reached again by a shorter swim: walked again, since it now reaches further.
+                    waterRun.put(neighborPos, nextRun);
                     toVisit.add(neighborPos);
 
                     if (ConductiveCopper.isCopperBulb(neighborState.getBlock())) {
@@ -112,6 +130,6 @@ public final class NetworkWake {
             }
         }
 
-        QuietNetworks.walked(world, visitedCopper, whole && !powered);
+        QuietNetworks.walked(world, waterRun.keySet(), whole && !powered);
     }
 }
