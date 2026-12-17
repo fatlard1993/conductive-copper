@@ -13,5 +13,6 @@ public class ShockMixin {
 	private void conductiveCopper$shock(CallbackInfo ci) {
 		Shocks.tick((LivingEntity) (Object) this);
 		justfatlard.conductive_copper.Frogs.tick((LivingEntity) (Object) this);
+		justfatlard.conductive_copper.Bees.tick((LivingEntity) (Object) this);
 	}
 }
