@@ -2,7 +2,7 @@
 
 Redstone dust cannot climb. Copper can: copper blocks carry a signal, up a wall as easily as along the floor, and pay for their oxidation in signal strength.
 
-The copper that carries: full blocks, cut, chiseled, grates, cut copper stairs and slabs, bulbs, bars and chains. Doors, trapdoors and lightning rods do not. Waxing does not insulate, it only stops the copper weathering. Gold carries a signal too, and since it never oxidizes it never loses any: the lossless wire.
+The copper that carries: full blocks, cut, chiseled, grates, cut copper stairs and slabs, bulbs, bars and chains. Doors and trapdoors do not, and a lightning rod carries only one way, as a diode (see Built Components). Waxing does not insulate, it only stops the copper weathering. Gold carries a signal too, and since it never oxidizes it never loses any: the lossless wire.
 
 Iron carries one as well, but it is a poor conductor and costs as much as fully oxidized copper: iron bars, iron chains and plain rails, good for a short link and no further. Powered, detector and activator rails stay redstone components, reading the line rather than carrying it.
 
@@ -52,6 +52,12 @@ Slabs and stairs conduct only through the faces their copper touches. A bottom s
 With [mixed-slabs](https://github.com/fatlard1993/mixed-slabs) installed, a cut copper, gold or iron slab built into a mixed slab still conducts. One copper half is enough; with two, the signal takes the cleaner one, so the block costs what its least oxidized half costs. Copper under stone carries a signal down and sideways, never up through the stone. A lever, button or pressure plate built onto a copper slab powers the copper under it.
 
 With [block-tip](https://github.com/fatlard1993/block-tip) installed, looking at any conductor shows the strength it is carrying right now, first, then what it costs a signal crossing it.
+
+## Built Components
+
+There are no component blocks to craft. A component is something you build out of blocks that follow the rules above.
+
+**Diode.** A lightning rod laid in a copper run touches the line only at its two ends, and passes a signal one way only: in at the end it stands on, out at the end it points to. Fed from the tip, it carries nothing back. Weathering costs it what it costs any copper, and it is still a lightning rod.
 
 ## Live Copper
 

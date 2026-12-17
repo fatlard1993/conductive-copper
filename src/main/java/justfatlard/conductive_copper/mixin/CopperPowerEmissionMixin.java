@@ -24,7 +24,7 @@ public class CopperPowerEmissionMixin {
     @ModifyReturnValue(method = "getSignal", at = @At("RETURN"))
     private int onGetWeakRedstonePower(int original, BlockGetter world, BlockPos pos, Direction direction) {
         // The game's direction points from the asking block to this one, so the face it asks across is the opposite.
-        if (!ConductiveCopper.isConductor((BlockState)(Object)this, direction.getOpposite())) {
+        if (!ConductiveCopper.emitsOn((BlockState)(Object)this, direction.getOpposite())) {
             return original;
         }
 

@@ -16,7 +16,8 @@
 			"justfatlard.conductive_copper.gametest.LoadedEdge",
 			"justfatlard.conductive_copper.gametest.MetalsAndWater",
 			"justfatlard.conductive_copper.gametest.LiveCopper",
-			"justfatlard.conductive_copper.gametest.HeatCarries"
+			"justfatlard.conductive_copper.gametest.HeatCarries",
+			"justfatlard.conductive_copper.gametest.BuiltComponents"
 		]
 	},
 	"depends": {

@@ -80,6 +80,7 @@ public class ConductiveCopper implements ModInitializer {
         addFamily(Blocks.COPPER_BULB, true);
         addFamily(Blocks.COPPER_BARS, false);
         addFamily(Blocks.COPPER_CHAIN, false);
+        addFamily(Blocks.LIGHTNING_ROD, false);
 
         RESISTANCE.put(Blocks.GOLD_BLOCK, 0);
 
@@ -347,7 +348,34 @@ public class ConductiveCopper implements ModInitializer {
      * so copper under stone or under nothing conducts down and sideways but not up.
      */
     public static boolean isConductor(BlockState state, Direction face) {
+        if (isRod(state)) return face.getAxis() == tip(state).getAxis();
         return faceQuarters(copperEighths(state), face) != 0;
+    }
+
+    /**
+     * A lightning rod in a copper run is a diode: it touches the line only at its two ends, and a
+     * signal crosses it only from the end it stands on to the end it points to. The walk runs from
+     * the reader back toward the sources, so it may step into a rod only from beyond its tip and
+     * leave it only through its base.
+     */
+    public static boolean isRod(BlockState state) {
+        return state.getBlock() instanceof net.minecraft.world.level.block.LightningRodBlock;
+    }
+
+    public static Direction tip(BlockState state) {
+        return state.getValue(net.minecraft.world.level.block.DirectionalBlock.FACING);
+    }
+
+    /** Whether the walk, at a block in {@code here}, may step {@code dir} onto {@code there}. */
+    private static boolean diodeAllows(BlockState here, BlockState there, Direction dir) {
+        if (isRod(here) && dir != tip(here).getOpposite()) return false;
+        return !isRod(there) || dir == tip(there).getOpposite();
+    }
+
+    /** Whether this conductor gives its line's signal to what is beside it on this face: a rod only at its tip. */
+    public static boolean emitsOn(BlockState state, Direction face) {
+        if (isRod(state)) return face == tip(state);
+        return isConductor(state, face);
     }
 
     /**
@@ -566,6 +594,7 @@ public class ConductiveCopper implements ModInitializer {
                     // Copper beside copper that it does not meet is neither the same line nor a
                     // source: reading it would hand this line the other one's signal.
                     if (!touches(currentState, neighborState, dir)) continue;
+                    if (!diodeAllows(currentState, neighborState, dir)) continue;
 
                     if (minResistance.size() >= MAX_NETWORK_SIZE) {
                         truncated = true;
@@ -593,6 +622,8 @@ public class ConductiveCopper implements ModInitializer {
                     if (current.equals(copperPos) && dir == fromDirection) {
                         continue;
                     }
+                    // A rod reads what feeds it only at its base.
+                    if (isRod(currentState) && dir != tip(currentState).getOpposite()) continue;
 
                     int power = 0;
 
