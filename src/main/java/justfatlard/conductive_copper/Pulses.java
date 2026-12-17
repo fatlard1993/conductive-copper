@@ -10,8 +10,8 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * A short signal put into a conductor by something that is not a redstone component: a static
- * spark today. It lasts a few ticks, as a button's press is short, and the network wakes when it
+ * A short signal put into a conductor by something that is not a redstone component, such as a
+ * static spark or quartz squeezed underfoot. It lasts a few ticks, as a button's press is short, and the network wakes when it
  * starts and again when it ends.
  */
 public final class Pulses {

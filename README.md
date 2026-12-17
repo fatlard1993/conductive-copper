@@ -90,6 +90,11 @@ Join a charged capacitor's plates, with copper or with lines that meet, and it e
 
 **Coil.** Ring an iron block with copper on all four sides, corners or not, and it becomes a coil, which resists change. A signal reaching the ring from outside builds up in it over a second or two rather than at once, and when the signal is cut the coil keeps the line beyond it live a moment longer while its current dies away. Stack rings up a column of iron for more turns, and both take longer. The ring is not a wire: nothing crosses it as copper, it only passes on its current. A coil only shapes a signal in time, and never heats, smelts or powers anything.
 
+**Quartz.** Quartz is piezoelectric, and amethyst, a quartz too, shares all of it.
+
+- **Pressure sensor.** A quartz block or an amethyst block gives the copper touching it a short pulse when it is squeezed: 15 when a creature steps on it, 4 when something lighter lands on it, 15 when a piston moves it. Sneak across and it feels nothing. A doormat that rings a bell, or a piston that reports its own stroke.
+- **Clock.** A chiseled quartz block or an amethyst block that is powered rings once a second, every clock in the world on the same beat: a pulse to the copper touching it, and a vibration a sculk sensor hears at the frequency of the signal powering it, so the strength you feed it picks the note.
+
 **Galvanic cell.** A still water source touching potent sulfur is acid. Dip copper and an iron chain in it, both touching the water, and the copper carries a weak, steady 4 for as long as there is iron to eat: power with no redstone at all, far from anything. It eats one of its chains about once an in-game day, at random, and is spent when the last is gone; hang another and it starts again.
 
 ## Live Copper

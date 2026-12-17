@@ -26,5 +26,6 @@ public class CopperPlacementMixin {
         justfatlard.conductive_copper.Capacitors.placed(world, pos, (BlockState)(Object)this, oldState);
         justfatlard.conductive_copper.Cells.placed(world, pos, (BlockState)(Object)this, oldState);
         justfatlard.conductive_copper.Coils.placed(world, pos, (BlockState)(Object)this, oldState);
+        justfatlard.conductive_copper.Quartz.placed(world, pos, (BlockState)(Object)this, oldState, movedByPiston);
     }
 }
