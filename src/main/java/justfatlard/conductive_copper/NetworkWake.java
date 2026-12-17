@@ -49,7 +49,7 @@ public final class NetworkWake {
      * and a copper line on a beach would otherwise walk the ocean, every time kelp grew beside it.
      */
     private static int waterCost(Level world, BlockPos pos, BlockState state) {
-        return ConductiveCopper.isWater(state) ? ConductiveCopper.getResistance(world, pos, state) : 0;
+        return ConductiveCopper.isSoft(state) ? ConductiveCopper.getResistance(world, pos, state) : 0;
     }
 
     private static void propagateUpdates(Level world, BlockPos startPos) {
@@ -95,7 +95,7 @@ public final class NetworkWake {
                 if (ConductiveCopper.isConductor(neighborState, dir.getOpposite())) {
                     if (!ConductiveCopper.touches(currentState, neighborState, dir)) continue;
 
-                    int nextRun = ConductiveCopper.isWater(neighborState) ? run + waterCost(world, neighborPos, neighborState) : 0;
+                    int nextRun = ConductiveCopper.isSoft(neighborState) ? run + waterCost(world, neighborPos, neighborState) : 0;
                     if (nextRun >= 15) {
                         // Not whole: a source out in the water could still reach back in here.
                         whole = false;

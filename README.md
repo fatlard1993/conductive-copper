@@ -36,6 +36,12 @@ The mast stays up afterwards. It works now.
 | Ocean water | 3 |
 | Fresh water | 4 |
 | Flowing water | 5 |
+| Block of coal | 2 (never changes, but burns) |
+| Wet sponge | 4 |
+| Mud | 5 |
+| Clay | 6 |
+
+A dry sponge carries nothing, so drying a wet one in a furnace or the Nether resets a water switch. Mud dried into clay carries less, and fired into terracotta nothing. Mud and clay are bounded like water: a line beside a swamp does not wander through all of it.
 
 ## Examples
 
@@ -65,7 +71,7 @@ There are no component blocks to craft. A component is something you build out o
 - **Fused**, with an iron chain in the line: iron is the weak point, so every chain in the line blows, and the line stays open until you hang a new one.
 - **Neither**: it arcs. Anything standing on the line near the rod is shocked, and carpet laid over the copper may catch fire.
 
-A rod on the roof wants a line down to mud or water, as a real lightning conductor wants its earth.
+Mud in the line itself grounds it as well as mud beside it. A rod on the roof wants a line down to mud or water, as a real lightning conductor wants its earth.
 
 **Capacitor.** Two parallel plates of full copper blocks, one block apart, with a layer between them that does not conduct. What the layer is decides how much it holds:
 
@@ -117,6 +123,7 @@ Temperature changes what metal costs a signal, as it does in real wire. Hot meta
 
 - **Warm metal** melts the snow lying on it and the ice touching it, keeps the snow off and the water beside it from freezing, and thaws whoever stands on it: no Freezing on a heated floor, even in powder snow country. A heat pipe from a lava pocket keeps a path clear all winter.
 - **Hot metal**, eight degrees or more, burns what stands on it, as a magma block does; sneak across, or don't. It softens packed ice to ice.
+- **Coal burns.** A block of coal touching hot metal catches fire on top: the carbon resistor is steady where copper weathers, and pays for it near heat.
 - **Quenching.** Water poured on hot metal boils off in a hiss of steam, and the block it hit goes cold for half a minute, carrying no heat past it: a bucket, a spigot or a dispenser cuts a heat line where you choose.
 
 Block Tip names a metal block Warm, Hot, Cold, Freezing or Quenched as you look at it, and a conductor under carpet Insulated.

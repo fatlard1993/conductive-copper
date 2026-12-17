@@ -142,6 +142,7 @@ public final class Surges {
 		for (BlockPos pos : line) {
 			BlockState state = level.getBlockState(pos);
 			if (ConductiveCopper.isWater(state) && state.getFluidState().isSource()) return pos;
+			if (state.is(Blocks.MUD)) return pos;
 			for (Direction dir : Direction.values()) {
 				BlockPos next = pos.relative(dir);
 				if (!ConductiveCopper.loaded(level, next)) continue;

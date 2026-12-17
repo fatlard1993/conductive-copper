@@ -105,6 +105,19 @@ public class ConductiveCopper implements ModInitializer {
     public static final int FRESH_WATER = 4;
     public static final int FLOWING_WATER = 5;
 
+    /** Mud carries a signal a little worse than fresh water, clay worse again; fired, as terracotta, not at all. */
+    public static final int MUD = 5;
+    public static final int CLAY = 6;
+    /** A block of coal: a carbon resistor, steady where copper weathers. */
+    public static final int CARBON = 2;
+
+    private static final java.util.Set<Block> SOFT = java.util.Set.of(Blocks.WET_SPONGE, Blocks.MUD, Blocks.CLAY);
+
+    /** Water, or something wet or earthy that carries a signal as water does: bounded the same way when woken. */
+    public static boolean isSoft(BlockState state) {
+        return isWater(state) || SOFT.contains(state.getBlock());
+    }
+
     /** Registers a conductor that is not one of the game's own, such as this mod's slabs. */
     public static void addConductor(Block block, int resistance) {
         RESISTANCE.put(block, resistance);
@@ -471,6 +484,13 @@ public class ConductiveCopper implements ModInitializer {
     @Override
     public void onInitialize() {
         justfatlard.conductive_copper.block.MetalSlabs.register();
+
+        // Wet and earthy things carry a little, like water; the dry kind of each does not.
+        addConductor(Blocks.WET_SPONGE, FRESH_WATER);
+        addConductor(Blocks.MUD, MUD);
+        addConductor(Blocks.CLAY, CLAY);
+        // Carbon: a resistor that never weathers, and burns.
+        addConductor(Blocks.COAL_BLOCK, CARBON);
 
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> {
             Cells.loaded(level, chunk);
