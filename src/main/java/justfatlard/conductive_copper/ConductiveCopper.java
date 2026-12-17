@@ -647,6 +647,12 @@ public class ConductiveCopper implements ModInitializer {
                             toVisit.add(new CopperNode(exit.beyond(), beyondResistance));
                         }
                     }
+                    // And what the miniature gives itself: its handle, a chip's output, a lever on it.
+                    if (!(current.equals(copperPos) && dir == fromDirection)) {
+                        int given = Math.max(neighborState.getSignal(world, neighborPos, dir), neighborState.getDirectSignal(world, neighborPos, dir));
+                        maxSignal = Math.max(maxSignal, Math.max(0, given - currentResistance));
+                        if (maxSignal >= 15) return maxSignal;
+                    }
                     continue;
                 }
 

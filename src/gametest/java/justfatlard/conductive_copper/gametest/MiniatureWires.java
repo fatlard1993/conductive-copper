@@ -25,7 +25,8 @@ import java.util.List;
  * an elbow up, a T, a cross, and a crossover whose two lines pass without meeting; an iron core is
  * a resistor; a lightning rod in a core is a diode, passing a signal only from its base to its tip;
  * an iron chain in a core is a fuse, which lightning blows, leaving the part open;
- * a miniature of wool alone carries nothing, and a wire broken goes dark.
+ * a miniature of wool alone carries nothing; one giving power of its own powers the copper beside
+ * it; and a wire broken goes dark.
  *
  * <p>Full level only.
  */
@@ -163,6 +164,23 @@ public final class MiniatureWires implements FabricClientGameTest {
 			});
 			check(chains == 0, "lightning left " + chains + " chain cells in the fuse");
 			check(!lit(server, fuse.east(2)), "a blown fuse still carried the signal");
+
+			// A miniature giving power of its own, its handle on, powers the copper beside it.
+			BlockPos handled = origin.offset(8, 0, 0);
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				place(level, handled, wire(null));
+				level.setBlockAndUpdate(handled.east(), copper());
+				level.setBlockAndUpdate(handled.east(2), Blocks.REDSTONE_LAMP.defaultBlockState());
+			});
+			context.waitTicks(SETTLE);
+			check(!lit(server, handled.east(2)), "copper beside a miniature giving nothing was lit");
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				level.setBlockAndUpdate(handled, level.getBlockState(handled).setValue(justfatlard.minicraft.MiniatureBlock.HANDLED, true));
+			});
+			context.waitTicks(SETTLE);
+			check(lit(server, handled.east(2)), "copper beside a miniature with its handle on was not powered by it");
 
 			// A wire broken: the lamp past it goes dark.
 			server.runOnServer(s -> s.overworld().setBlockAndUpdate(straight, Blocks.AIR.defaultBlockState()));

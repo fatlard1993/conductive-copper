@@ -108,6 +108,7 @@ public final class NetworkWake {
                         toVisit.add(exit.beyond());
                         if (listens(beyondState)) neighborsToUpdate.add(exit.beyond());
                     }
+                    powered |= QuietNetworks.feeds(world, neighborPos, neighborState);
                     continue;
                 }
 
