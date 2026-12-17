@@ -30,7 +30,8 @@ import java.util.Set;
 
 /**
  * The prebuilt parts, each crafted from its recipe: every one is a real miniature whose cells cost
- * no more than what went in, joins the faces its shape says, and Block Tip names the special ones.
+ * no more than what went in, joins the faces its shape says, and Block Tip names the special ones:
+ * capacitors with their capacity and charge, and coils.
  *
  * <p>Full level only.
  */
@@ -61,7 +62,11 @@ public final class PrebuiltParts implements FabricClientGameTest {
 			new Part("resistor of 2", 2, List.of(w, Items.COAL), we, "Resistance 2"),
 			new Part("resistor of 3", 2, List.of(w, Blocks.IRON_BARS), we, "Resistance 3"),
 			new Part("resistor of 5", 2, List.of(w, Blocks.MUD), we, "Resistance 5"),
-			new Part("resistor of 6", 2, List.of(w, Items.CLAY_BALL), we, "Resistance 6"));
+			new Part("resistor of 6", 2, List.of(w, Items.CLAY_BALL), we, "Resistance 6"),
+			// A capacitor's plates and a coil's ring join no faces to each other: each is fed and read at its pins.
+			new Part("glass capacitor", 2, List.of(w, c, c, Blocks.GLASS), EnumSet.noneOf(Direction.class), "Capacitor 0/15, holds 4"),
+			new Part("terracotta capacitor", 2, List.of(w, c, c, Blocks.TERRACOTTA), EnumSet.noneOf(Direction.class), "Capacitor 0/15, holds 7"),
+			new Part("coil", 3, List.of(w, c, Items.IRON_INGOT), EnumSet.noneOf(Direction.class), "Coil"));
 
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			TestServerContext server = world.getServer();
@@ -131,6 +136,7 @@ public final class PrebuiltParts implements FabricClientGameTest {
 		if (stack.is(Items.COPPER_INGOT)) return Map.of(Blocks.COPPER_BLOCK.weathering().unaffected(), INGOT);
 		if (stack.is(Items.COAL) || stack.is(Items.CHARCOAL)) return Map.of(Blocks.COAL_BLOCK, INGOT);
 		if (stack.is(Items.CLAY_BALL)) return Map.of(Blocks.CLAY, BALL);
+		if (stack.is(Items.IRON_INGOT)) return Map.of(Blocks.IRON_BLOCK, INGOT);
 		if (stack.getItem() instanceof net.minecraft.world.item.BlockItem block) return Map.of(block.getBlock(), WHOLE);
 		return Map.of();
 	}

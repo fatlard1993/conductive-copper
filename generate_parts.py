@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
 """Generate Conductive Copper's prebuilt Minicraft parts: one crafting recipe for each.
 
-Each part is a real miniature, size 5, a one-cell core through white wool, so it can be broken
-down and rebuilt on a Minicraft bench like any other. Its recipe costs at least what is inside:
-a wool block holds 125 cells and the part has fewer wool cells than that; a copper ingot is a
-ninth of a block, about 14 cells, and no part has more than 10 copper cells; the lightning rod,
-iron chain, iron bars, coal, mud or clay ball each covers the one to five cells of it inside.
-Breaking a part down gives back its cells and nothing more, so a recipe can never be a way to
-make material.
+Each part is a real miniature, size 5, its cores wrapped in white wool, so it can be broken down
+and rebuilt on a Minicraft bench like any other. Its recipe costs at least what is inside: each
+ingredient covers the cells of its kind in the part, counting a block as 125 cells and an ingot
+as a ninth of that, about 14; each part's comment below works out its own. Breaking a part down
+gives back its cells and nothing more, so a recipe can never be a way to make material.
 
 Each recipe loads only with Minicraft. Deterministic: re-running writes identical files.
 
@@ -129,6 +127,30 @@ for value, material, ingredient in [
 ]:
     PARTS["resistor_%d" % value] = shapeless(["#minecraft:wool", ingredient],
         result("Resistor, %d" % value, *build([(material, arms("west", "east"))])))
+
+
+# Capacitors: two 3x3 copper plates a cell apart, the filling between them, a pin out to each side.
+# Each cell of filling holds its block's worth over the grid's size: nine glass cells hold 4, nine
+# terracotta 7. Twenty copper cells take two ingots, nine of filling one block.
+def capacitor(filling):
+    plates = [(x, y, z) for x in (1, 3) for y in (1, 2, 3) for z in (1, 2, 3)]
+    pins = [(0, MID, MID), (4, MID, MID)]
+    gap = [(2, y, z) for y in (1, 2, 3) for z in (1, 2, 3)]
+    return build([(copper, plates[:9] + pins[:1]), (copper, plates[9:] + pins[1:]), (state(filling), gap)])
+
+
+# A coil: eight copper cells ringing one iron cell, a pin out west and east. Ten copper cells, one ingot.
+def ring(y):
+    return [(x, y, z) for x in (1, 2, 3) for z in (1, 2, 3) if (x, z) != (MID, MID)]
+
+
+IRON = state("minecraft:iron_block")
+PARTS["capacitor_glass"] = shapeless(["#minecraft:wool", "minecraft:copper_ingot", "minecraft:copper_ingot", "minecraft:glass"],
+    result("Capacitor, 4", *capacitor("minecraft:glass")))
+PARTS["capacitor_terracotta"] = shapeless(["#minecraft:wool", "minecraft:copper_ingot", "minecraft:copper_ingot", "minecraft:terracotta"],
+    result("Capacitor, 7", *capacitor("minecraft:terracotta")))
+PARTS["coil"] = shapeless(["#minecraft:wool", "minecraft:copper_ingot", "minecraft:iron_ingot"],
+    result("Coil", *build([(copper, ring(MID) + [(0, MID, MID), (4, MID, MID)]), (IRON, [(MID, MID, MID)])])))
 
 
 def main():

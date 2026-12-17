@@ -43,6 +43,20 @@ public final class Miniatures {
 	private Miniatures() {}
 
 	public static final boolean AVAILABLE = FabricLoader.getInstance().isModLoaded("minicraft-justfatlard");
+
+	static {
+		if (AVAILABLE) MinicraftCells.readComparator();
+	}
+
+	/** What a comparator reads from a capacitor part: its charge, as a full-size plate gives; -1 for any other. */
+	static int comparator(Level level, BlockPos pos) {
+		if (level.isClientSide() || !is(level.getBlockState(pos))) return -1;
+		Parts parts = parts(level, pos);
+		for (int d = 0; d < parts.devices().size(); d++) {
+			if (!parts.devices().get(d).coil()) return live(level, pos, parts)[d].shown();
+		}
+		return -1;
+	}
 	private static final Identifier ID = Identifier.fromNamespaceAndPath("minicraft-justfatlard", "miniature");
 	private static Block block;
 
@@ -52,9 +66,10 @@ public final class Miniatures {
 	/**
 	 * One core: the wool colour it is wrapped in, or null, the faces it has pins on, and its
 	 * crossing costs, face to face, from the reader's side to the source's: one way through a rod;
-	 * whether an iron chain cell in it makes it a fuse; and what heat loses crossing it, -1 for none.
+	 * whether an iron chain cell in it makes it a fuse; what heat loses crossing it, -1 for none;
+	 * the capacitor or coil it is part of, -1 for none; and whether it is a coil's ring, a wall.
 	 */
-	public record Core(Block colour, boolean[] pinFaces, boolean fuse, int heat, int[][] cost) {
+	public record Core(Block colour, boolean[] pinFaces, boolean fuse, int heat, int[][] cost, int device, boolean wall) {
 		boolean pins(Direction face) {
 			return pinFaces[face.ordinal()];
 		}
@@ -63,7 +78,7 @@ public final class Miniatures {
 		int crossing(Direction in, Direction out, Mode mode) {
 			return switch (mode) {
 				case SIGNAL -> cost[in.ordinal()][out.ordinal()];
-				case JOINED -> pins(in) && pins(out) ? 0 : -1;
+				case JOINED -> !wall && pins(in) && pins(out) ? 0 : -1;
 				case HEAT -> pins(in) && pins(out) ? heat : -1;
 			};
 		}
@@ -71,7 +86,249 @@ public final class Miniatures {
 
 	private enum Mode { SIGNAL, JOINED, HEAT }
 
-	private record Table(long version, List<Core> cores) {}
+	/**
+	 * A capacitor or a coil built of a miniature's cells: a capacitor's two plate cores and what it
+	 * holds; a coil's ring core, its turns, and the column of iron cells it rings.
+	 */
+	public record Device(boolean coil, int[] cores, int capacity, int turns, int column) {}
+
+	/** What a miniature's cells make: its cores and the devices among them. */
+	public record Parts(List<Core> cores, List<Device> devices) {
+		static final Parts NONE = new Parts(List.of(), List.of());
+	}
+
+	/** A device's state: a capacitor's charge, or a coil's current, last feed and pulse. */
+	private static final class Live {
+		float level;
+		int lastFeed, induced, inducedTicks, shown;
+
+		int shown() {
+			return Math.max(Math.min(15, (int) level), inducedTicks > 0 ? induced : 0);
+		}
+
+		void induce(int strength, int ticks) {
+			if (strength <= 0) return;
+			if (inducedTicks <= 0 || strength >= induced) induced = strength;
+			inducedTicks = Math.max(inducedTicks, ticks);
+		}
+	}
+
+	private record States(long version, Live[] live) {}
+
+	private static final Map<Level, Map<BlockPos, States>> LIVE = new WeakHashMap<>();
+	/** The device reading its own feed, as a miniature and an index, so it is not read as its own source. */
+	private static final ThreadLocal<Object> READING = new ThreadLocal<>();
+	private static final int STEP = 2, KICK_TICKS = 4;
+	private static final int CHARGE_TIME = 10, LEAK_TIME = 600, RISE_TIME = 20, FALL_TIME = 10;
+
+	private static Live[] live(Level level, BlockPos pos, Parts parts) {
+		long version = MinicraftCells.version(level, pos);
+		synchronized (LIVE) {
+			Map<BlockPos, States> here = LIVE.computeIfAbsent(level, l -> new HashMap<>());
+			States known = here.get(pos);
+			if (known != null && known.version() == version && known.live().length == parts.devices().size()) return known.live();
+			Live[] live = new Live[parts.devices().size()];
+			Map<String, Float> saved = level instanceof ServerLevel server ? unplaced(server) : Map.of();
+			for (int i = 0; i < live.length; i++) {
+				live[i] = new Live();
+				// A capacitor's charge saved with the world, given back the first time the part is read.
+				Device device = parts.devices().get(i);
+				Float charge = device.coil() ? null : saved.remove(chargeKey(pos, i, device));
+				if (charge != null) live[i].level = charge;
+			}
+			here.put(pos.immutable(), new States(version, live));
+			return live;
+		}
+	}
+
+	/**
+	 * Capacitor charges are saved with the world, as a full-size capacitor's are, under the part's
+	 * position, which device it is and what it holds. The version is drawn again on every load, so
+	 * it cannot be part of the key; the capacity stands in for it, so a part rebuilt into something
+	 * else does not take the old charge.
+	 */
+	private static String chargeKey(BlockPos pos, int index, Device device) {
+		return pos.asLong() + ":" + index + ":" + device.capacity();
+	}
+
+	private static final Map<Level, Map<String, Float>> UNPLACED = new WeakHashMap<>();
+	private static final int CHECK = 20;
+
+	private static Map<String, Float> unplaced(ServerLevel level) {
+		synchronized (UNPLACED) {
+			return UNPLACED.computeIfAbsent(level, l -> new HashMap<>(Saved.of(level).charges));
+		}
+	}
+
+	/** Every second: saved charges given back to parts now loaded, and the charges held saved. */
+	private static void keepCharges(ServerLevel level) {
+		if (level.getGameTime() % CHECK != 0) return;
+		Map<String, Float> unplaced = unplaced(level);
+		for (String key : new ArrayList<>(unplaced.keySet())) {
+			BlockPos pos;
+			try {
+				pos = BlockPos.of(Long.parseLong(key.split(":")[0]));
+			} catch (NumberFormatException e) {
+				// A key this did not write is dropped, not trusted: saved data can be edited or damaged.
+				unplaced.remove(key);
+				continue;
+			}
+			if (!ConductiveCopper.loaded(level, pos)) continue;
+			if (is(level.getBlockState(pos))) parts(level, pos);
+			// Read or not, a loaded part has had its chance: what it did not take was not its.
+			unplaced.remove(key);
+		}
+		Map<String, Float> charges = new HashMap<>(unplaced);
+		Map<BlockPos, States> here;
+		synchronized (LIVE) {
+			here = LIVE.containsKey(level) ? new HashMap<>(LIVE.get(level)) : Map.of();
+		}
+		for (Map.Entry<BlockPos, States> entry : here.entrySet()) {
+			Parts parts = parts(level, entry.getKey());
+			Live[] live = entry.getValue().live();
+			for (int d = 0; d < live.length && d < parts.devices().size(); d++) {
+				Device device = parts.devices().get(d);
+				if (!device.coil() && live[d].level > 0) charges.put(chargeKey(entry.getKey(), d, device), live[d].level);
+			}
+		}
+		Saved saved = Saved.of(level);
+		if (!saved.charges.equals(charges)) {
+			saved.charges.clear();
+			saved.charges.putAll(charges);
+			saved.setDirty();
+		}
+	}
+
+	private static final class Saved extends net.minecraft.world.level.saveddata.SavedData {
+		private static final com.mojang.serialization.Codec<Saved> CODEC = com.mojang.serialization.Codec
+			.unboundedMap(com.mojang.serialization.Codec.STRING, com.mojang.serialization.Codec.FLOAT).xmap(Saved::new, s -> s.charges);
+		private static final net.minecraft.world.level.saveddata.SavedDataType<Saved> TYPE = new net.minecraft.world.level.saveddata.SavedDataType<>(
+			Identifier.fromNamespaceAndPath("conductive_copper", "miniature_capacitors"), Saved::new, CODEC, net.minecraft.util.datafix.DataFixTypes.LEVEL);
+
+		final Map<String, Float> charges;
+
+		Saved() {
+			this(Map.of());
+		}
+
+		Saved(Map<String, Float> saved) {
+			charges = new HashMap<>(saved);
+		}
+
+		static Saved of(ServerLevel level) {
+			return level.getDataStorage().computeIfAbsent(TYPE);
+		}
+	}
+
+	/**
+	 * What a capacitor or coil inside this miniature gives the conductor touching this face: the
+	 * charge or current of a device whose core has pins there, but never to the device reading its
+	 * own feed.
+	 */
+	public static int sourceAt(Level level, BlockPos pos, Direction face) {
+		if (!AVAILABLE || level.isClientSide()) return 0;
+		Parts parts = parts(level, pos);
+		if (parts.devices().isEmpty()) return 0;
+		Live[] live = live(level, pos, parts);
+		int best = 0;
+		for (Core core : parts.cores()) {
+			if (core.device() < 0 || !core.pins(face) || reading(pos, core.device())) continue;
+			best = Math.max(best, live[core.device()].shown());
+		}
+		return best;
+	}
+
+	private static boolean reading(BlockPos pos, int device) {
+		return READING.get() instanceof Reading r && r.pos().equals(pos) && r.device() == device;
+	}
+
+	private record Reading(BlockPos pos, int device) {}
+
+	/** Steps every miniature with a capacitor or coil in it, as full-size ones step. */
+	private static void stepDevices(ServerLevel level) {
+		if (level.getGameTime() % STEP != 0) return;
+		Map<BlockPos, States> here;
+		synchronized (LIVE) {
+			here = LIVE.get(level);
+			if (here == null || here.isEmpty()) return;
+			here = new HashMap<>(here);
+		}
+		for (BlockPos pos : here.keySet()) {
+			if (!ConductiveCopper.loaded(level, pos) || !is(level.getBlockState(pos))) {
+				synchronized (LIVE) {
+					LIVE.get(level).remove(pos);
+				}
+				continue;
+			}
+			Parts parts = parts(level, pos);
+			Live[] live = live(level, pos, parts);
+			for (int d = 0; d < live.length; d++) {
+				Device device = parts.devices().get(d);
+				Live state = live[d];
+				int feed = feed(level, pos, parts, d);
+				if (state.inducedTicks > 0) state.inducedTicks -= STEP;
+				if (device.coil()) {
+					if (feed != state.lastFeed) {
+						if (feed == 0 && state.level >= 1) {
+							state.induce(15, KICK_TICKS);
+							level.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 8, 0.4, 0.4, 0.4, 0.05);
+							level.playSound(null, pos, net.minecraft.sounds.SoundEvents.FIREWORK_ROCKET_TWINKLE, net.minecraft.sounds.SoundSource.BLOCKS, 1.0f, 1.2f);
+						}
+						state.lastFeed = feed;
+					}
+					if (feed > state.level) state.level = Math.min(feed, state.level + (feed - state.level) * STEP / (RISE_TIME * device.turns()) + 0.01f);
+					else if (state.level > 0) state.level = Math.max(feed, state.level - state.level * STEP / (FALL_TIME * device.turns()) - 0.01f);
+				} else {
+					if (feed > state.level) state.level = Math.min(feed, state.level + (feed - state.level) * STEP / ((float) CHARGE_TIME * device.capacity()) + 0.01f);
+					else if (state.level > 0) state.level = Math.max(0, state.level - state.level * STEP / ((float) LEAK_TIME * device.capacity()) - 0.0005f);
+				}
+			}
+			for (int d = 0; d < live.length; d++) {
+				if (live[d].shown() == live[d].shown) continue;
+				if (live[d].shown() != live[d].shown && !parts.devices().get(d).coil()) MinicraftCells.comparatorChanged(level, pos);
+				live[d].shown = live[d].shown();
+				wakeFaces(level, pos, parts, d);
+			}
+		}
+	}
+
+	/** The strongest signal reaching a device's pins from outside, read without its own. */
+	private static int feed(ServerLevel level, BlockPos pos, Parts parts, int device) {
+		int feed = 0;
+		READING.set(new Reading(pos.immutable(), device));
+		try {
+			for (Core core : parts.cores()) {
+				if (core.device() != device) continue;
+				for (Direction face : Direction.values()) {
+					if (!core.pins(face)) continue;
+					BlockPos beyond = pos.relative(face);
+					if (!ConductiveCopper.loaded(level, beyond)) continue;
+					BlockState state = level.getBlockState(beyond);
+					if (!ConductiveCopper.isConductor(state, face.getOpposite())) continue;
+					feed = Math.max(feed, ConductiveCopper.signalAt(level, beyond));
+				}
+			}
+		} finally {
+			READING.remove();
+		}
+		return feed;
+	}
+
+	private static void wakeFaces(ServerLevel level, BlockPos pos, Parts parts, int device) {
+		QuietNetworks.forget(level);
+		ConductiveCopper.clearSignalCache();
+		for (Core core : parts.cores()) {
+			if (core.device() != device) continue;
+			for (Direction face : Direction.values()) {
+				BlockPos beyond = pos.relative(face);
+				if (core.pins(face) && ConductiveCopper.loaded(level, beyond) && ConductiveCopper.isConductor(level.getBlockState(beyond))) {
+					NetworkWake.wake(level, beyond);
+				}
+			}
+		}
+	}
+
+	private record Table(long version, Parts parts) {}
 
 	/** Past this many cores walked through, a run of miniatures is cut short. */
 	private static final int MAX_CORES = 256;
@@ -153,7 +410,16 @@ public final class Miniatures {
 	 */
 	public static String describe(Level level, BlockPos pos, BlockState state) {
 		if (!is(state)) return null;
-		List<Core> cores = cores(level, pos);
+		Parts parts = parts(level, pos);
+		if (!parts.devices().isEmpty()) {
+			Live[] live = live(level, pos, parts);
+			for (int d = 0; d < live.length; d++) {
+				Device device = parts.devices().get(d);
+				if (!device.coil()) return "Capacitor " + live[d].shown() + "/15, holds " + device.capacity();
+			}
+			return "Coil";
+		}
+		List<Core> cores = parts.cores();
 		if (cores.isEmpty()) return null;
 		if (cores.size() > 1) return cores.size() + " separate lines";
 		Core core = cores.get(0);
@@ -169,23 +435,29 @@ public final class Miniatures {
 	}
 
 	private static List<Core> cores(Level level, BlockPos pos) {
-		if (level.isClientSide()) return List.of();
+		return parts(level, pos).cores();
+	}
+
+	private static Parts parts(Level level, BlockPos pos) {
+		if (level.isClientSide()) return Parts.NONE;
 		long version = MinicraftCells.version(level, pos);
-		if (version == Long.MIN_VALUE) return List.of();
+		if (version == Long.MIN_VALUE) return Parts.NONE;
 		Map<BlockPos, Table> tables;
 		synchronized (TABLES) {
 			tables = TABLES.computeIfAbsent(level, l -> new HashMap<>());
 			Table known = tables.get(pos);
-			if (known != null && known.version() == version) return known.cores();
+			if (known != null && known.version() == version) return known.parts();
 		}
-		List<Core> cores = MinicraftCells.cores(level, pos);
+		Parts parts = MinicraftCells.cores(level, pos);
 		synchronized (TABLES) {
-			tables.put(pos.immutable(), new Table(version, cores));
+			tables.put(pos.immutable(), new Table(version, parts));
 		}
 		synchronized (KNOWN) {
 			KNOWN.computeIfAbsent(level, l -> new HashMap<>()).put(pos.immutable(), version);
 		}
-		return cores;
+		// A part with a capacitor or coil in it steps from now on.
+		if (!parts.devices().isEmpty()) live(level, pos, parts);
+		return parts;
 	}
 
 	/** Miniatures beside this line whose core facing it holds an iron chain cell: fuses a surge blows. */
@@ -226,6 +498,8 @@ public final class Miniatures {
 
 	public static void tick(ServerLevel level) {
 		if (!AVAILABLE) return;
+		stepDevices(level);
+		keepCharges(level);
 		Set<BlockPos> waking;
 		synchronized (PENDING) {
 			waking = PENDING.remove(level);

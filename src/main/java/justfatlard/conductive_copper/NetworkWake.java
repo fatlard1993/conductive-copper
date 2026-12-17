@@ -108,7 +108,8 @@ public final class NetworkWake {
                         toVisit.add(exit.beyond());
                         if (listens(beyondState)) neighborsToUpdate.add(exit.beyond());
                     }
-                    powered |= QuietNetworks.feeds(world, neighborPos, neighborState);
+                    powered |= QuietNetworks.feeds(world, neighborPos, neighborState)
+                        || justfatlard.conductive_copper.integration.Miniatures.sourceAt(world, neighborPos, dir.getOpposite()) > 0;
                     continue;
                 }
 

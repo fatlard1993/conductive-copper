@@ -33,15 +33,24 @@ final class MinicraftCells {
 		return level.getBlockEntity(pos) instanceof MiniatureBlockEntity miniature ? miniature.version() : Long.MIN_VALUE;
 	}
 
+	/** Gives comparators beside a capacitor part its charge. */
+	static void readComparator() {
+		MinicraftApi.readComparator(Miniatures::comparator);
+	}
+
+	static void comparatorChanged(Level level, BlockPos pos) {
+		MinicraftApi.comparatorChanged(level, pos);
+	}
+
 	/**
 	 * The miniature's cores: each set of touching conductor cells, the wool colour wrapping it, and
 	 * what a signal pays to cross it from each face to each other face, -1 where the core has no
 	 * pins on both. A crossing costs the cheapest path through the core's cells, each costing its
 	 * block's resistance, the sum shrunk by the grid's size and rounded.
 	 */
-	static List<Miniatures.Core> cores(Level level, BlockPos pos) {
+	static Miniatures.Parts cores(Level level, BlockPos pos) {
 		Optional<MinicraftApi.Cells> read = MinicraftApi.cells(level, pos);
-		if (read.isEmpty() || read.get().chip()) return List.of();
+		if (read.isEmpty() || read.get().chip()) return Miniatures.Parts.NONE;
 		MinicraftApi.Cells cells = read.get();
 		int n = cells.size();
 
@@ -55,10 +64,11 @@ final class MinicraftCells {
 
 		int[] core = new int[state.length];
 		Arrays.fill(core, -1);
-		List<Miniatures.Core> cores = new ArrayList<>();
+		record Found(Block colour, boolean[] pins, boolean fuse, int heat, List<Integer> members) {}
+		List<Found> found = new ArrayList<>();
 		for (int seed = 0; seed < state.length; seed++) {
 			if (price[seed] < 0 || core[seed] >= 0) continue;
-			int id = cores.size();
+			int id = found.size();
 			List<Integer> members = new ArrayList<>();
 			Map<Block, Integer> wrap = new HashMap<>();
 			ArrayDeque<Integer> frontier = new ArrayDeque<>();
@@ -92,9 +102,89 @@ final class MinicraftCells {
 				int loss = justfatlard.conductive_copper.Heat.loss(state[i]);
 				heat = loss < 0 || heat < 0 ? -1 : Math.max(heat, loss);
 			}
-			cores.add(new Miniatures.Core(colour, pins, fuse, heat, crossings(members, state, price, n)));
+			found.add(new Found(colour, pins, fuse, heat, members));
 		}
-		return cores;
+
+		List<Miniatures.Device> devices = devices(state, core, n);
+		int[] deviceOf = new int[found.size()];
+		Arrays.fill(deviceOf, -1);
+		for (int d = 0; d < devices.size(); d++) for (int c : devices.get(d).cores()) deviceOf[c] = d;
+		List<Miniatures.Core> cores = new ArrayList<>();
+		for (int c = 0; c < found.size(); c++) {
+			Found f = found.get(c);
+			boolean wall = deviceOf[c] >= 0 && devices.get(deviceOf[c]).coil();
+			int[][] cost = crossings(f.members(), state, price, n);
+			// A coil's ring is a wall, as at full size: nothing crosses it as copper.
+			if (wall) for (int[] row : cost) Arrays.fill(row, -1);
+			cores.add(new Miniatures.Core(f.colour(), f.pins(), f.fuse(), f.heat(), cost, deviceOf[c], wall));
+		}
+		return new Miniatures.Parts(cores, devices);
+	}
+
+	/**
+	 * The capacitors and coils built of the cells, as they are built of blocks. A capacitor is filling,
+	 * glass or terracotta but not wool, which wraps every core, with a full copper cell of one core on
+	 * one side and of another core opposite, the capacity each
+	 * cell of filling holds shrunk by the grid's size, as a thinner gap over a smaller plate holds
+	 * area over gap. A coil is a core of copper ringing an iron block cell on all four sides; its turns
+	 * are how many iron cells it rings.
+	 */
+	private static List<Miniatures.Device> devices(BlockState[] state, int[] core, int n) {
+		List<Miniatures.Device> devices = new ArrayList<>();
+		Map<Long, Integer> held = new java.util.LinkedHashMap<>();
+		for (int i = 0; i < state.length; i++) {
+			int holds = justfatlard.conductive_copper.Capacitors.holds(state[i]);
+			// Wool is what wraps every core in a miniature, so there it insulates and holds nothing.
+			if (holds <= 0 || price(state[i]) >= 0 || state[i].is(BlockTags.WOOL)) continue;
+			for (Direction dir : new Direction[] {Direction.EAST, Direction.UP, Direction.SOUTH}) {
+				int a = step(i, n, dir.getOpposite()), b = step(i, n, dir);
+				if (a < 0 || b < 0 || core[a] < 0 || core[b] < 0 || core[a] == core[b]) continue;
+				if (!plate(state[a]) || !plate(state[b])) continue;
+				long pair = (long) Math.min(core[a], core[b]) << 32 | Math.max(core[a], core[b]);
+				held.merge(pair, holds, Integer::sum);
+			}
+		}
+		for (Map.Entry<Long, Integer> pair : held.entrySet()) {
+			int capacity = Math.max(1, Math.round((float) pair.getValue() / n));
+			devices.add(new Miniatures.Device(false, new int[] {(int) (pair.getKey() >> 32), (int) (long) pair.getKey()}, capacity, 0, -1));
+		}
+
+		// Iron cells, each with the column of iron cells it stands in.
+		Map<Integer, Integer> turns = new HashMap<>(), column = new HashMap<>();
+		for (int i = 0; i < state.length; i++) {
+			if (!state[i].is(net.minecraft.world.level.block.Blocks.IRON_BLOCK)) continue;
+			int ring = -1;
+			boolean ringed = true;
+			for (Direction dir : Direction.Plane.HORIZONTAL) {
+				int side = step(i, n, dir);
+				if (side < 0 || core[side] < 0 || !copper(state[side]) || (ring >= 0 && core[side] != ring)) {
+					ringed = false;
+					break;
+				}
+				ring = core[side];
+			}
+			if (!ringed) continue;
+			turns.merge(ring, 1, Integer::sum);
+			int bottom = i;
+			while (step(bottom, n, Direction.DOWN) >= 0 && state[step(bottom, n, Direction.DOWN)].is(net.minecraft.world.level.block.Blocks.IRON_BLOCK)) bottom = step(bottom, n, Direction.DOWN);
+			column.putIfAbsent(ring, bottom);
+		}
+		for (Map.Entry<Integer, Integer> coil : turns.entrySet()) {
+			// A capacitor's plate that also rings iron is a coil first: its ring is a wall.
+			devices.removeIf(d -> !d.coil() && (d.cores()[0] == coil.getKey() || d.cores()[1] == coil.getKey()));
+			devices.add(new Miniatures.Device(true, new int[] {coil.getKey()}, 0, coil.getValue(), column.get(coil.getKey())));
+		}
+		return devices;
+	}
+
+	private static boolean plate(BlockState state) {
+		return ConductiveCopper.isConductor(state) && !ConductiveCopper.isWater(state) && !ConductiveCopper.isRod(state)
+			&& ConductiveCopper.copperEighths(state) == 0xFF;
+	}
+
+	private static boolean copper(BlockState state) {
+		return ConductiveCopper.isConductor(state) && !ConductiveCopper.isWater(state)
+			&& justfatlard.conductive_copper.Heat.loss(state) == justfatlard.conductive_copper.Heat.COPPER_LOSS;
 	}
 
 	/**

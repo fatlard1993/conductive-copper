@@ -650,6 +650,8 @@ public class ConductiveCopper implements ModInitializer {
                     // And what the miniature gives itself: its handle, a chip's output, a lever on it.
                     if (!(current.equals(copperPos) && dir == fromDirection)) {
                         int given = Math.max(neighborState.getSignal(world, neighborPos, dir), neighborState.getDirectSignal(world, neighborPos, dir));
+                        // A capacitor's charge or a coil's current, built inside it.
+                        given = Math.max(given, justfatlard.conductive_copper.integration.Miniatures.sourceAt(world, neighborPos, dir.getOpposite()));
                         maxSignal = Math.max(maxSignal, Math.max(0, given - currentResistance));
                         if (maxSignal >= 15) return maxSignal;
                     }

@@ -119,8 +119,10 @@ With Minicraft installed, a miniature carries a signal through whatever copper i
 - **Resistor.** An iron core costs what iron does: a straight iron core across the block loses 3, as an iron chain would.
 - **Diode.** A lightning rod cell in a core is a diode, as a lightning rod block is: the signal passes from its base to its tip and never back.
 - **Fuse.** An iron chain cell in a core is a fuse: a surge that would blow an iron chain on the line blows it too, clearing the chain from the build. The part stays open, through any number of pickings up and placings down, until you rebuild it on the bench.
+- **Capacitor.** Two plates of full copper cells, each its own core, with a layer of glass or terracotta cells between them, charge and leak as a built capacitor does, giving their charge to the lines at their pins. Each cell of filling holds its block's worth shrunk by the grid's size, as a thin layer over a small plate holds less. Wool holds nothing here, since wool wraps every core. Block Tip shows "Capacitor 9/15, holds 4", as a full-size one does, and a comparator against the part, or behind the copper at a pin, reads the charge. Its charge is kept when the world closes, as a full-size capacitor's is, but a capacitor part does not arc, ground or blow a fuse.
+- **Coil.** A copper core ringing an iron block cell on all four sides is a coil, as a ring of copper blocks round an iron block is: its ring is a wall, it builds up and holds on as a coil does, and kicks back when its feed is cut. It rings more iron cells for more turns. Block Tip shows "Coil".
 
-**Prebuilt parts.** Each is crafted ready-made, and each is a real miniature, size 5, a core through white wool, so you can break it down on a bench and change it like anything you built. A recipe always costs at least what is inside the part, so breaking one down never makes material. Place a part and it turns with you, as any miniature does.
+**Prebuilt parts.** Each is crafted ready-made, and each is a real miniature, size 5, its cores wrapped in white wool, so you can break it down on a bench and change it like anything you built. A recipe always costs at least what is inside the part, so breaking one down never makes material. Place a part and it turns with you, as any miniature does.
 
 | Part | Recipe | What it is |
 |---|---|---|
@@ -136,6 +138,9 @@ With Minicraft installed, a miniature carries a signal through whatever copper i
 | Resistor, 3 | wool, iron bars | an iron core |
 | Resistor, 5 | wool, mud | a mud core |
 | Resistor, 6 | wool, clay ball | a clay core |
+| Capacitor, 4 | wool, two copper ingots, glass | holds 4 |
+| Capacitor, 7 | wool, two copper ingots, terracotta | holds 7 |
+| Coil | wool, copper ingot, iron ingot | one turn |
 
 The copper on either side has to meet the pins: a pin touches a conductor beside that face. A miniature of wool alone carries nothing, and a chip's cells are only its look, so a chip carries nothing either. A miniature that gives power of its own, its handle switched on or a lever on it, powers the copper touching it as any redstone source does. Heat crosses a core of copper or iron as one more block of its slowest metal; a core with gold, coal or anything else in it carries none. Block Tip names a part as you look at it: "One way, west to east" for a diode, "Resistance 3" for a resistor, "Lossless" for a copper wire, or how many separate lines a cable carries.
 
