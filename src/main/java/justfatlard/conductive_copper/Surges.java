@@ -24,11 +24,14 @@ import java.util.Set;
 /**
  * A surge: far more than a signal, all at once, as lightning striking a rod joined to a copper
  * line gives, or a charged capacitor whose plates are joined. It runs through every conductor
- * joined to where it starts, whichever way a diode points, and goes one of three ways:
+ * joined to where it starts, whichever way a diode points, and goes the first of four ways it can:
  *
  * <ul>
  *   <li><b>Grounded:</b> the line includes still water, or touches mud. The surge goes into the
  *       earth and harms nothing.</li>
+ *   <li><b>Gapped:</b> one block of air lies between the line and the earth, or between it and
+ *       another line that is grounded. A signal never crosses air, but a surge jumps it with a
+ *       crackle and goes to ground: a spark gap, guarding the line without touching it.</li>
  *   <li><b>Fused:</b> the line has iron chains in it. Iron is a poor conductor, so it takes the
  *       heat: every chain in the line blows, and the line is open until it is mended.</li>
  *   <li><b>Neither:</b> it arcs. Whatever stands on the line near the rod is shocked, and carpet
@@ -45,7 +48,7 @@ public final class Surges {
 	public static final int ARC_REACH = 8;
 	public static final float ARC_DAMAGE = 4;
 
-	public enum Outcome { GROUNDED, FUSED, ARCED }
+	public enum Outcome { GROUNDED, GAPPED, FUSED, ARCED }
 
 	/** Below this a surge does not blow a fuse. */
 	public static final int BLOWS = 8;
@@ -60,6 +63,12 @@ public final class Surges {
 		if (ground != null) {
 			level.sendParticles(ParticleTypes.ELECTRIC_SPARK, ground.getX() + 0.5, ground.getY() + 0.5, ground.getZ() + 0.5, 20, 0.4, 0.4, 0.4, 0.1);
 			return Outcome.GROUNDED;
+		}
+
+		BlockPos[] gap = gapOf(level, line);
+		if (gap != null) {
+			jump(level, gap[0], gap[1]);
+			return Outcome.GAPPED;
 		}
 
 		List<BlockPos> fuses = new ArrayList<>();
@@ -113,6 +122,42 @@ public final class Surges {
 			BlockPos carpet = carpets.get(level.getRandom().nextInt(carpets.size()));
 			level.setBlockAndUpdate(carpet, BaseFireBlock.getState(level, carpet));
 		}
+	}
+
+	/**
+	 * A spark gap on the line: a line block, one block of air beside it, and past the air, straight
+	 * on, the earth or a conductor whose own line is grounded. The line block and the far side, or
+	 * null if there is none.
+	 */
+	static BlockPos[] gapOf(ServerLevel level, Set<BlockPos> line) {
+		for (BlockPos pos : line) {
+			for (Direction dir : Direction.values()) {
+				BlockPos air = pos.relative(dir), far = air.relative(dir);
+				if (line.contains(far) || !ConductiveCopper.loaded(level, far)) continue;
+				if (!ConductiveCopper.isConductor(level.getBlockState(pos), dir) || !level.getBlockState(air).isAir()) continue;
+				BlockState there = level.getBlockState(far);
+				if (isEarth(there)) return new BlockPos[] {pos, far};
+				if (ConductiveCopper.isConductor(there, dir.getOpposite()) && groundOf(level, line(level, far)) != null) return new BlockPos[] {pos, far};
+			}
+		}
+		return null;
+	}
+
+	private static boolean isEarth(BlockState state) {
+		return state.is(Blocks.MUD) || state.is(Blocks.MUDDY_MANGROVE_ROOTS)
+			|| (ConductiveCopper.isWater(state) && state.getFluidState().isSource());
+	}
+
+	/** The spark across a gap: a line of sparks through the air, and a crackle. */
+	private static void jump(ServerLevel level, BlockPos from, BlockPos to) {
+		for (int i = 1; i < 8; i++) {
+			double t = i / 8.0;
+			level.sendParticles(ParticleTypes.ELECTRIC_SPARK,
+				from.getX() + 0.5 + (to.getX() - from.getX()) * t,
+				from.getY() + 0.5 + (to.getY() - from.getY()) * t,
+				from.getZ() + 0.5 + (to.getZ() - from.getZ()) * t, 3, 0.05, 0.05, 0.05, 0.02);
+		}
+		level.playSound(null, from, SoundEvents.FIREWORK_ROCKET_TWINKLE, SoundSource.BLOCKS, 1.2f, 1.6f);
 	}
 
 	/** Every conductor joined to the rod, through diodes either way. */

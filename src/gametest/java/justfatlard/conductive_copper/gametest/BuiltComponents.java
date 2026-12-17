@@ -44,7 +44,7 @@ public final class BuiltComponents implements FabricClientGameTest {
 
 			server.runOnServer(s -> {
 				ServerLevel level = s.overworld();
-				for (int x = -2; x <= 10; x++) for (int z = -2; z <= 52; z++) for (int y = -1; y <= 2; y++) {
+				for (int x = -2; x <= 10; x++) for (int z = -2; z <= 60; z++) for (int y = -1; y <= 2; y++) {
 					level.setBlockAndUpdate(origin.offset(x, y, z), (y == -1 ? Blocks.STONE : Blocks.AIR).defaultBlockState());
 				}
 			});
@@ -100,6 +100,26 @@ public final class BuiltComponents implements FabricClientGameTest {
 			context.waitTicks(2);
 			check(!is(server, fused.east(3), Blocks.IRON_CHAIN), "lightning on an ungrounded line left its iron chain whole");
 			check(is(server, grounded.east(3), Blocks.IRON_CHAIN), "lightning on a line grounded in mud blew its iron chain");
+
+			// A spark gap: one block of air from the line's end to mud. The surge jumps it and the
+			// chain lives; with two blocks of air it cannot, and the chain blows.
+			BlockPos gapped = origin.south(54), wide = origin.south(57);
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				for (BlockPos lane : new BlockPos[] {gapped, wide}) {
+					for (int i = 1; i <= 4; i++) level.setBlockAndUpdate(lane.east(i), copper);
+					level.setBlockAndUpdate(lane.east(3), chain);
+					level.setBlockAndUpdate(lane.east(1).above(), rodUp);
+				}
+				level.setBlockAndUpdate(gapped.east(6), Blocks.MUD.defaultBlockState());
+				level.setBlockAndUpdate(wide.east(7), Blocks.MUD.defaultBlockState());
+			});
+			context.waitTicks(SETTLE);
+			strike(server, gapped.east(1).above());
+			strike(server, wide.east(1).above());
+			context.waitTicks(2);
+			check(is(server, gapped.east(3), Blocks.IRON_CHAIN), "lightning on a line one block of air from mud blew its iron chain: the spark gap did not take it");
+			check(!is(server, wide.east(3), Blocks.IRON_CHAIN), "lightning jumped two blocks of air to mud");
 
 			// Neither fuse nor ground: it arcs, and a pig standing on the line is shocked.
 			float health = server.computeOnServer(s -> {
