@@ -404,13 +404,15 @@ public class ConductiveCopper implements ModInitializer {
     }
 
     /**
-     * What a switch riding on a copper half gives it: a lever, button or plate standing on copper
-     * powers it strongly, as it would the block it stood on. Asked of the mixed slab's own strong
-     * signal upward, which is the component's answer to the block beneath it; a torch powers the
-     * block above it instead and answers 0 here, as it should.
+     * The signal this block gives as a source of its own: every source the mod adds that is not a
+     * redstone component, and what a switch riding on a copper half gives it. A lever, button or
+     * plate standing on copper powers it strongly, as it would the block it stood on; asked of the
+     * mixed slab's own strong signal upward, which is the component's answer to the block beneath
+     * it, a torch powers the block above it instead and answers 0 here, as it should. A coil is not
+     * among these sources: the walk meets its ring itself, as a wall that gives the coil's current.
      */
     public static int ownSignal(Level world, BlockPos pos, BlockState state) {
-        int pulse = Math.max(Math.max(Pulses.at(world, pos), Thermocouples.at(world, pos, state)), Math.max(Math.max(Capacitors.at(world, pos), Cells.at(world, pos)), Math.max(RubbedSulfur.at(world, pos), Thermostats.at(world, pos))));
+        int pulse = Math.max(Math.max(Pulses.at(world, pos), Thermocouples.at(world, pos, state)), Math.max(Math.max(Capacitors.at(world, pos), Cells.at(world, pos)), Math.max(RubbedSulfur.at(world, pos), Math.max(Thermostats.at(world, pos), QuartzGates.at(world, pos)))));
         if (!carriesSource(state)) return pulse;
         return Math.max(pulse, state.getDirectSignal(world, pos, Direction.UP));
     }
@@ -499,6 +501,7 @@ public class ConductiveCopper implements ModInitializer {
             Coils.loaded(level, chunk);
             Quartz.loaded(level, chunk);
             Thermostats.loaded(level, chunk);
+            QuartzGates.loaded(level, chunk);
         });
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_LEVEL_TICK.register(level -> {
             Pulses.tick(level);
@@ -516,6 +519,7 @@ public class ConductiveCopper implements ModInitializer {
             StaticCharge.tick(level);
             RubbedSulfur.tick(level);
             Thermostats.tick(level);
+            QuartzGates.tick(level);
         });
         RubbedSulfur.register();
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register(

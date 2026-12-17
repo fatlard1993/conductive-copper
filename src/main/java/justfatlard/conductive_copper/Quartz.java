@@ -22,7 +22,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 /**
- * Quartz is piezoelectric, and amethyst, a quartz too, shares all of it.
+ * Quartz is piezoelectric, and amethyst, a quartz too, shares both of these.
  *
  * <ul>
  *   <li><b>Pressure sensor:</b> a plain quartz block or an amethyst block, squeezed, gives the

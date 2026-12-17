@@ -14,6 +14,9 @@ import justfatlard.conductive_copper.ConductiveCopper;
  * <p>The live reading is the other half. Dust shows its level on the card already;
  * a conductor has no POWER property to read, so the walk is run for it on the spot.
  * Said first, because it is the number a player debugging a dark lamp came to see.
+ *
+ * <p>Beside it go what the mod's built things show: a capacitor's charge, heat, soaked insulation,
+ * a galvanic cell, a coil, rubbed sulfur, a thermostat, a gate's control, and a miniature part.
  */
 public final class CopperTipRegistration {
 	private CopperTipRegistration() {}
@@ -45,6 +48,7 @@ public final class CopperTipRegistration {
 		});
 
 		BlockTipApi.describe((level, pos, state, player) -> justfatlard.conductive_copper.Thermostats.describe(level, pos, state));
+		BlockTipApi.describe((level, pos, state, player) -> justfatlard.conductive_copper.QuartzGates.describe(level, pos, state));
 
 		BlockTipApi.describe((level, pos, state, player) -> Miniatures.describe(level, pos, state));
 
