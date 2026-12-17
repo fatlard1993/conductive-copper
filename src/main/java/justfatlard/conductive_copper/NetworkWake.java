@@ -71,7 +71,7 @@ public final class NetworkWake {
             BlockPos current = toVisit.poll();
             BlockState currentState = world.getBlockState(current);
             int run = waterRun.get(current);
-            powered |= ConductiveCopper.carriesSource(currentState) || Pulses.at(world, current) > 0 || Capacitors.at(world, current) > 0 || Cells.at(world, current) > 0 || Coils.at(world, current) > 0 || Thermocouples.at(world, current, currentState) > 0;
+            powered |= ConductiveCopper.carriesSource(currentState) || Pulses.at(world, current) > 0 || Capacitors.at(world, current) > 0 || Cells.at(world, current) > 0 || RubbedSulfur.at(world, current) > 0 || Coils.at(world, current) > 0 || Thermocouples.at(world, current, currentState) > 0;
 
             for (Direction dir : Direction.values()) {
                 if (!ConductiveCopper.isConductor(currentState, dir)) continue;

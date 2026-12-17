@@ -28,6 +28,7 @@ public final class CopperTipRegistration {
 		});
 		BlockTipApi.describe((level, pos, state, player) -> justfatlard.conductive_copper.Cells.describe(level, pos));
 		BlockTipApi.describe((level, pos, state, player) -> justfatlard.conductive_copper.Coils.describe(level, pos));
+		BlockTipApi.describe((level, pos, state, player) -> justfatlard.conductive_copper.RubbedSulfur.describe(level, pos, state));
 
 		BlockTipApi.describe((level, pos, state, player) -> {
 			if (!justfatlard.conductive_copper.Heat.carries(state)) return null;

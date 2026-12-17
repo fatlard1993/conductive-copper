@@ -164,6 +164,8 @@ A copper line carrying a signal is live, and it does more than light a lamp.
 
 **Static.** Walking on carpet builds a static charge, one strength for every four blocks, up to fifteen, and the next copper you step onto takes it with a snap: a short pulse down the line, as strong as the charge. Off the carpet it slowly bleeds away.
 
+Rub a sulfur block with wool or leather in hand, as the first electric machine rubbed a ball of sulfur, and it builds a static charge, two strength a rub up to fifteen, which the copper touching it carries. The charge bleeds away a strength every half second, so the line dies within seconds of the rubbing stopping: put a capacitor on it to keep what you rubbed up. Sneak to place the wool instead.
+
 ## Heat
 
 Copper and iron carry heat as well as signal, and cold too. Lava, a magma block, a lit campfire or fire warms the metal touching it; blue ice, packed ice or powder snow chills it. The warmth fades as it travels: copper, a good conductor of heat, loses one degree a block, and iron, a poor one, three, the iron block included though it carries no signal. Gold and water carry no heat.
