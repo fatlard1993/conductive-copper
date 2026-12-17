@@ -36,7 +36,8 @@ import java.util.WeakHashMap;
  * slower, the more slowly the more the capacitor holds and the more its plates have weathered.
  * Both plates give the charge to their lines as a source, so when the feed goes the lines stay
  * live while it lasts. It leaks slowly, four times as fast in rain or with water touching it, and
- * empties at once if either line is grounded.
+ * empties at once if either line is grounded. Join its plates while it is charged and it empties at
+ * once as a surge through whatever joins them, strong enough from half charge to blow a fuse.
  *
  * <p>The structure is found again whenever a block in or beside one changes. Each capacitor's
  * charge is saved, an empty one's too, under the plate's lowest corner and the axis across the gap,
@@ -75,6 +76,8 @@ public final class Capacitors {
 		int capacity;
 		float charge;
 		int shown;
+		/** Its plates are joined, so it holds nothing: one line feeding both plates gives no difference across it. */
+		boolean shorted;
 
 		Capacitor(BlockPos anchor, Direction across) {
 			this.anchor = anchor;
@@ -170,7 +173,13 @@ public final class Capacitors {
 
 	private static boolean step(ServerLevel level, Capacitor cap, boolean check) {
 		float before = cap.charge;
-		if (check && grounded(level, cap)) {
+		if (check) {
+			Set<BlockPos> line = Surges.line(level, cap.plateA.get(0));
+			cap.shorted = line.contains(cap.plateB.get(0));
+			// Joined while charged: it empties at once, through whatever joins it.
+			if (cap.shorted && cap.level() >= 1) Surges.surge(level, cap.plateA.get(0), line, cap.level());
+		}
+		if (cap.shorted || (check && grounded(level, cap))) {
 			cap.charge = 0;
 		} else {
 			int feed;

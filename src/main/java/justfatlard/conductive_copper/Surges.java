@@ -23,8 +23,8 @@ import java.util.Set;
 
 /**
  * A surge: far more than a signal, all at once, as lightning striking a rod joined to a copper
- * line gives. It runs through every conductor the rod touches, whichever way a diode points, and
- * goes one of three ways:
+ * line gives, or a charged capacitor whose plates are joined. It runs through every conductor
+ * joined to where it starts, whichever way a diode points, and goes one of three ways:
  *
  * <ul>
  *   <li><b>Grounded:</b> the line includes still water, or touches mud. The surge goes into the
@@ -32,8 +32,12 @@ import java.util.Set;
  *   <li><b>Fused:</b> the line has iron chains in it. Iron is a poor conductor, so it takes the
  *       heat: every chain in the line blows, and the line is open until it is mended.</li>
  *   <li><b>Neither:</b> it arcs. Whatever stands on the line near the rod is shocked, and carpet
- *       laid over the copper may catch.</li>
+ *       laid over the copper may catch. An oxidized copper golem statue the arc touches loses a
+ *       stage of oxidation, a jolt back toward life.</li>
  * </ul>
+ *
+ * <p>Lightning always surges at full strength. A capacitor's surge is its charge, and blows fuses
+ * only from {@link #BLOWS} up; below that, without a ground, it only arcs, and weakly.
  */
 public final class Surges {
 	private Surges() {}
@@ -43,8 +47,14 @@ public final class Surges {
 
 	public enum Outcome { GROUNDED, FUSED, ARCED }
 
+	/** Below this a surge does not blow a fuse. */
+	public static final int BLOWS = 8;
+
 	public static Outcome strike(ServerLevel level, BlockPos rod) {
-		Set<BlockPos> line = line(level, rod);
+		return surge(level, rod, line(level, rod), 15);
+	}
+
+	public static Outcome surge(ServerLevel level, BlockPos origin, Set<BlockPos> line, int strength) {
 
 		BlockPos ground = groundOf(level, line);
 		if (ground != null) {
@@ -56,7 +66,7 @@ public final class Surges {
 		for (BlockPos pos : line) {
 			if (level.getBlockState(pos).is(Blocks.IRON_CHAIN)) fuses.add(pos);
 		}
-		if (!fuses.isEmpty()) {
+		if (!fuses.isEmpty() && strength >= BLOWS) {
 			for (BlockPos fuse : fuses) {
 				level.removeBlock(fuse, false);
 				level.sendParticles(ParticleTypes.LAVA, fuse.getX() + 0.5, fuse.getY() + 0.5, fuse.getZ() + 0.5, 6, 0.2, 0.2, 0.2, 0);
@@ -65,18 +75,33 @@ public final class Surges {
 			return Outcome.FUSED;
 		}
 
-		arc(level, rod, line);
+		arc(level, origin, line, strength);
 		return Outcome.ARCED;
 	}
 
-	private static void arc(ServerLevel level, BlockPos rod, Set<BlockPos> line) {
+	private static void arc(ServerLevel level, BlockPos rod, Set<BlockPos> line, int strength) {
 		DamageSource shock = new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(Shocks.SHOCK));
 		for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, new AABB(rod).inflate(ARC_REACH))) {
 			if (entity.isSpectator() || !line.contains(entity.getOnPos())) continue;
-			entity.hurtServer(level, shock, ARC_DAMAGE);
+			entity.hurtServer(level, shock, ARC_DAMAGE * strength / 15f);
 			level.sendParticles(ParticleTypes.ELECTRIC_SPARK, entity.getX(), entity.getY() + 0.5, entity.getZ(), 12, 0.3, 0.5, 0.3, 0.1);
 		}
 		level.playSound(null, rod, SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.BLOCKS, 1.0f, 1.6f);
+
+		// A statue beside the line, struck, sheds a stage of oxidation, keeping its pose.
+		Set<BlockPos> jolted = new HashSet<>();
+		for (BlockPos pos : line) {
+			for (Direction dir : Direction.values()) {
+				BlockPos next = pos.relative(dir);
+				if (!jolted.add(next) || !ConductiveCopper.loaded(level, next)) continue;
+				BlockState state = level.getBlockState(next);
+				if (!(state.getBlock() instanceof net.minecraft.world.level.block.CopperGolemStatueBlock)) continue;
+				net.minecraft.world.level.block.WeatheringCopper.getPrevious(state).ifPresent(fresher -> {
+					level.setBlockAndUpdate(next, fresher);
+					level.sendParticles(ParticleTypes.ELECTRIC_SPARK, next.getX() + 0.5, next.getY() + 0.5, next.getZ() + 0.5, 15, 0.3, 0.4, 0.3, 0.1);
+				});
+			}
+		}
 
 		// The carpet insulating the line is what an arc finds to burn.
 		List<BlockPos> carpets = new ArrayList<>();

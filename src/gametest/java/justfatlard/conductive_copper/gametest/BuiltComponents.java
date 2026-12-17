@@ -19,7 +19,9 @@ import net.minecraft.world.level.block.state.BlockState;
  * a line blows the iron chains in it, goes to ground through mud instead, or with neither arcs;
  * two copper plates with wool between them hold a charge after their feed is gone, until grounded,
  * and the same plates with only air between hold nothing; still water by potent sulfur with copper
- * and an iron chain in it drives the copper weakly, until its iron is eaten.
+ * and an iron chain in it drives the copper weakly, until its iron is eaten; a charged capacitor
+ * whose plates are joined empties at once, blowing an iron chain joining them, and with no fuse
+ * arcs, scraping a stage of oxidation off a copper golem statue beside it.
  *
  * <p>Full level only.
  */
@@ -40,7 +42,7 @@ public final class BuiltComponents implements FabricClientGameTest {
 
 			server.runOnServer(s -> {
 				ServerLevel level = s.overworld();
-				for (int x = -2; x <= 10; x++) for (int z = -2; z <= 32; z++) for (int y = -1; y <= 2; y++) {
+				for (int x = -2; x <= 10; x++) for (int z = -2; z <= 42; z++) for (int y = -1; y <= 2; y++) {
 					level.setBlockAndUpdate(origin.offset(x, y, z), (y == -1 ? Blocks.STONE : Blocks.AIR).defaultBlockState());
 				}
 			});
@@ -171,6 +173,52 @@ public final class BuiltComponents implements FabricClientGameTest {
 			context.waitTicks(SETTLE);
 			check(!is(server, water.east(), Blocks.IRON_CHAIN), "the cell did not eat its iron chain");
 			check(!lit(server, water.south(2)), "a cell with no iron left still lit the lamp");
+			// Its chain gone, the cell's water would flow out and, conducting, join the plates below.
+			server.runOnServer(s -> s.overworld().setBlockAndUpdate(water, Blocks.STONE.defaultBlockState()));
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				for (int x = -2; x <= 10; x++) for (int z = 27; z <= 42; z++) for (int y = 0; y <= 2; y++) {
+					if (level.getBlockState(origin.offset(x, y, z)).is(Blocks.WATER)) level.setBlockAndUpdate(origin.offset(x, y, z), Blocks.AIR.defaultBlockState());
+				}
+			});
+
+			// Two charged capacitors, their plates then joined over the top: one through an iron
+			// chain, one by copper alone beside an oxidized golem statue.
+			BlockPos fuseCap = origin.south(33), defib = origin.south(37);
+			BlockState wool = Blocks.WOOL.white().defaultBlockState();
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				for (BlockPos lane : new BlockPos[] {fuseCap, defib}) {
+					for (int y = 0; y <= 1; y++) {
+						level.setBlockAndUpdate(lane.east(1).above(y), copper);
+						level.setBlockAndUpdate(lane.east(2).above(y), wool);
+						level.setBlockAndUpdate(lane.east(3).above(y), copper);
+					}
+					level.setBlockAndUpdate(lane, Blocks.REDSTONE_BLOCK.defaultBlockState());
+				}
+				level.setBlockAndUpdate(defib.east(3).south(), Blocks.COPPER_GOLEM_STATUE.weathering().oxidized().defaultBlockState());
+			});
+			context.waitTicks(80);
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				level.setBlockAndUpdate(fuseCap, Blocks.STONE.defaultBlockState());
+				level.setBlockAndUpdate(defib, Blocks.STONE.defaultBlockState());
+			});
+			int before = server.computeOnServer(s -> justfatlard.conductive_copper.Capacitors.at(s.overworld(), fuseCap.east(3)));
+			check(before >= justfatlard.conductive_copper.Surges.BLOWS, "the capacitor to discharge held only " + before);
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				level.setBlockAndUpdate(fuseCap.east(1).above(2), copper);
+				level.setBlockAndUpdate(fuseCap.east(2).above(2), chain);
+				level.setBlockAndUpdate(fuseCap.east(3).above(2), copper);
+				for (int x = 1; x <= 3; x++) level.setBlockAndUpdate(defib.east(x).above(2), copper);
+			});
+			context.waitTicks(30);
+			check(!is(server, fuseCap.east(2).above(2), Blocks.IRON_CHAIN), "a charged capacitor joined through an iron chain did not blow it");
+			int after = server.computeOnServer(s -> justfatlard.conductive_copper.Capacitors.at(s.overworld(), defib.east(3)));
+			check(after == 0, "a capacitor with its plates joined still held " + after);
+			boolean revived = server.computeOnServer(s -> s.overworld().getBlockState(defib.east(3).south()).is(Blocks.COPPER_GOLEM_STATUE.weathering().weathered()));
+			check(revived, "the arc of a discharging capacitor did not scrape a stage off the oxidized golem statue beside it");
 		}
 		context.waitTicks(10);
 	}
