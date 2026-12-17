@@ -71,6 +71,21 @@ public final class Heat {
 		return 0;
 	}
 
+	/** Warmth a dark block gives in sunlight: enough to melt snow, never to burn. */
+	public static final int SUN = 3;
+
+	private static final java.util.Set<Block> DARK = java.util.Set.of(Blocks.CONCRETE.black(), Blocks.BLACKSTONE, Blocks.POLISHED_BLACKSTONE, Blocks.COAL_BLOCK);
+
+	/** As {@link #source(BlockState)}, and a dark block under open sky on a clear day is mildly warm. */
+	public static int source(Level level, BlockPos pos, BlockState state) {
+		int own = source(state);
+		if (own != 0 || !DARK.contains(state.getBlock())) return own;
+		// The height map, as rain goes by, not the sky light, which catches up a little after a roof goes on.
+		boolean open = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ()) <= pos.getY() + 1;
+		boolean sunlit = open && Sun.sunny(level);
+		return sunlit ? SUN : 0;
+	}
+
 	private static final ThreadLocal<Cache> CACHE = ThreadLocal.withInitial(Cache::new);
 
 	private static final class Cache {
@@ -129,7 +144,8 @@ public final class Heat {
 				if (losses.containsKey(next) || !ConductiveCopper.loaded(level, next)) continue;
 				BlockState state = level.getBlockState(next);
 
-				int source = source(state);
+				int source = source(level, next, state);
+				if (DARK.contains(state.getBlock())) Sun.besideDark(level, node);
 				if (source > 0) warmSeeds.merge(node, source, Math::max);
 				else if (source < 0) coldSeeds.merge(node, -source, Math::max);
 

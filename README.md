@@ -124,6 +124,7 @@ Temperature changes what metal costs a signal, as it does in real wire. Hot meta
 - **Warm metal** melts the snow lying on it and the ice touching it, keeps the snow off and the water beside it from freezing, and thaws whoever stands on it: no Freezing on a heated floor, even in powder snow country. A heat pipe from a lava pocket keeps a path clear all winter.
 - **Hot metal**, eight degrees or more, burns what stands on it, as a magma block does; sneak across, or don't. It softens packed ice to ice.
 - **Coal burns.** A block of coal touching hot metal catches fire on top: the carbon resistor is steady where copper weathers, and pays for it near heat.
+- **Sunshine.** Black concrete, blackstone, polished blackstone and coal blocks under open sky on a clear day are mildly warm, three degrees, to the metal touching them: enough to melt snow, never to burn. A line they warm changes as the sun goes down or the rain comes.
 - **Quenching.** Water poured on hot metal boils off in a hiss of steam, and the block it hit goes cold for half a minute, carrying no heat past it: a bucket, a spigot or a dispenser cuts a heat line where you choose.
 
 Block Tip names a metal block Warm, Hot, Cold, Freezing or Quenched as you look at it, and a conductor under carpet Insulated.
