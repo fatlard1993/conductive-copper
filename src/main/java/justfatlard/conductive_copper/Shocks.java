@@ -31,6 +31,20 @@ public final class Shocks {
 
 	private static final int EVERY = 10;
 
+	/**
+	 * Whether this is wool or carpet soaked through, by rain falling on it or water beside it, so it
+	 * insulates no longer. Wool soaks water up; dry, it keeps whoever stands on it off the metal.
+	 */
+	public static boolean soaked(net.minecraft.world.level.Level level, BlockPos pos, BlockState state) {
+		if (!state.is(net.minecraft.tags.BlockTags.WOOL_CARPETS) && !state.is(net.minecraft.tags.BlockTags.WOOL)) return false;
+		if (level.isRainingAt(pos.above())) return true;
+		for (Direction dir : Direction.values()) {
+			BlockPos next = pos.relative(dir);
+			if (ConductiveCopper.loaded(level, next) && ConductiveCopper.isWater(level.getBlockState(next))) return true;
+		}
+		return false;
+	}
+
 	public static void tick(LivingEntity entity) {
 		if (!(entity.level() instanceof ServerLevel level)) return;
 		if ((entity.tickCount + entity.getId()) % EVERY != 0) return;
@@ -47,6 +61,8 @@ public final class Shocks {
 			BlockPos on = entity.getOnPos();
 			BlockState under = level.getBlockState(on);
 			if (ConductiveCopper.isConductor(under, Direction.UP)) strength = ConductiveCopper.signalAt(level, on);
+			// Carpet soaked through no longer keeps anyone off the copper under it.
+			else if (soaked(level, on, under)) strength = ConductiveCopper.signalAt(level, on.below());
 		}
 		if (strength <= 0) return;
 

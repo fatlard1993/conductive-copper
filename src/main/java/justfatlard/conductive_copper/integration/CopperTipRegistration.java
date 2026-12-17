@@ -37,7 +37,10 @@ public final class CopperTipRegistration {
 
 		BlockTipApi.describe((level, pos, state, player) -> {
 			if (!ConductiveCopper.isConductor(state, net.minecraft.core.Direction.UP)) return null;
-			return level.getBlockState(pos.above()).is(net.minecraft.tags.BlockTags.WOOL_CARPETS) ? "Insulated" : null;
+			net.minecraft.core.BlockPos above = pos.above();
+			net.minecraft.world.level.block.state.BlockState cover = level.getBlockState(above);
+			if (!cover.is(net.minecraft.tags.BlockTags.WOOL_CARPETS)) return null;
+			return justfatlard.conductive_copper.Shocks.soaked(level, above, cover) ? "Soaked" : "Insulated";
 		});
 
 		BlockTipApi.describe((level, pos, state, player) -> {

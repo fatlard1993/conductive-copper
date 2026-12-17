@@ -96,7 +96,7 @@ Join a charged capacitor's plates, with copper or with lines that meet, and it e
 
 A copper line carrying a signal is live, and it does more than light a lamp.
 
-**Shocks.** A wet creature, one in water or out in the rain, standing on live metal is hurt by it, as a magma block hurts, and so is anything swimming in water a live line reaches. A dry creature crosses a live floor unharmed, and carpet laid over the copper keeps everyone off it: an electric fence for a pen, or a trap you switch on.
+**Shocks.** A wet creature, one in water or out in the rain, standing on live metal is hurt by it, as a magma block hurts, and so is anything swimming in water a live line reaches. A dry creature crosses a live floor unharmed, and carpet laid over the copper keeps everyone off it: an electric fence for a pen, or a trap you switch on. Wool soaks water up, though: carpet or a wool block out in the rain, or with water beside it, is soaked and insulates no longer, and Block Tip says so.
 
 **Lightning.** In a thunderstorm, metal armour draws strikes: a player out in the rain in iron, chainmail, gold, copper or netherite is struck more often, more for each piece. A full set draws one every two or three minutes. Leather adds nothing, and a lightning rod in range still takes the strike.
 
