@@ -26,7 +26,8 @@
 			"justfatlard.conductive_copper.gametest.ArcLamp",
 			"justfatlard.conductive_copper.gametest.MiniatureWires",
 			"justfatlard.conductive_copper.gametest.MiniatureCable",
-			"justfatlard.conductive_copper.gametest.PrebuiltParts"
+			"justfatlard.conductive_copper.gametest.PrebuiltParts",
+			"justfatlard.conductive_copper.gametest.Thermocouple"
 		]
 	},
 	"depends": {

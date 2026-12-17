@@ -410,7 +410,7 @@ public class ConductiveCopper implements ModInitializer {
      * block above it instead and answers 0 here, as it should.
      */
     public static int ownSignal(Level world, BlockPos pos, BlockState state) {
-        int pulse = Math.max(Pulses.at(world, pos), Math.max(Capacitors.at(world, pos), Cells.at(world, pos)));
+        int pulse = Math.max(Math.max(Pulses.at(world, pos), Thermocouples.at(world, pos, state)), Math.max(Capacitors.at(world, pos), Cells.at(world, pos)));
         if (!carriesSource(state)) return pulse;
         return Math.max(pulse, state.getDirectSignal(world, pos, Direction.UP));
     }

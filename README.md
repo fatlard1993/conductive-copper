@@ -103,6 +103,8 @@ Join a charged capacitor's plates, with copper or with lines that meet, and it e
 
 **Galvanic cell.** A still water source touching potent sulfur is acid. Dip copper and an iron chain in it, both touching the water, and the copper carries a weak, steady 4 for as long as there is iron to eat: power with no redstone at all, far from anything. It eats one of its chains about once an in-game day, at random, and is spent when the last is gone; hang another and it starts again.
 
+**Thermocouple.** Lay a run of iron with copper touching it at both ends: two junctions. Where one junction is warmer than the other, the copper there carries the difference as a signal, up to 15; the copper at the colder end carries nothing. Iron is a poor conductor of heat, so a few blocks of it keep the ends apart. Put black concrete in the sun beside one end and leave the other in shade, and you have a daylight sensor that works by temperature: 7 at noon, less in the morning and evening, nothing at night or in the rain. Magma at one end and blue ice at the other gives a strong, steady one. Copper on iron with no second junction gives nothing, and a coil's ring is never a junction, so a coil never feeds itself from the heat of its own iron.
+
 ## Miniatures
 
 With Minicraft installed, a miniature carries a signal through whatever copper is built inside it. Its pins are the conductor cells on each face, and a signal crosses from one face's pins to another's along the cheapest path of touching conductor cells. Each cell costs its block's resistance shrunk to its size, so a part is exactly what it is made of.
@@ -167,7 +169,7 @@ Temperature changes what metal costs a signal, as it does in real wire. Hot meta
 - **Warm metal** melts the snow lying on it and the ice touching it, keeps the snow off and the water beside it from freezing, and thaws whoever stands on it: no Freezing on a heated floor, even in powder snow country. A heat pipe from a lava pocket keeps a path clear all winter.
 - **Hot metal**, eight degrees or more, burns what stands on it, as a magma block does; sneak across, or don't. It softens packed ice to ice.
 - **Coal burns.** A block of coal touching hot metal catches fire on top: the carbon resistor is steady where copper weathers, and pays for it near heat.
-- **Sunshine.** Black concrete, blackstone, polished blackstone and coal blocks under open sky on a clear day are mildly warm, three degrees, to the metal touching them: enough to melt snow, never to burn. A line they warm changes as the sun goes down or the rain comes.
+- **Sunshine.** Black concrete, blackstone, polished blackstone and coal blocks under open sky on a clear day are warm to the metal touching them, seven degrees at noon, falling with the sun to one at dawn and dusk: enough to melt snow, never to burn. A line they warm changes as the sun climbs and sinks, or the rain comes.
 - **Quenching.** Water poured on hot metal boils off in a hiss of steam, and the block it hit goes cold for half a minute, carrying no heat past it: a bucket, a spigot or a dispenser cuts a heat line where you choose.
 
 Block Tip names a metal block Warm, Hot, Cold, Freezing or Quenched as you look at it, and a conductor under carpet Insulated.
