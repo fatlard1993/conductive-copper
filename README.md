@@ -82,6 +82,8 @@ Feed either plate and the capacitor charges toward the feed's strength, fast at 
 
 Join a charged capacitor's plates, with copper or with lines that meet, and it empties at once as a surge through whatever joins them: grounded, it goes to earth; from half charge up it blows any iron chain in the way; with neither, it arcs, more weakly the less it held. A capacitor whose plates are joined holds nothing, since one line feeding both gives no difference across it. An arc touching an oxidized copper golem statue scrapes a stage of oxidation off it, one jolt at a time: a defibrillator.
 
+**Coil.** Ring an iron block with copper on all four sides, corners or not, and it becomes a coil, which resists change. A signal reaching the ring from outside builds up in it over a second or two rather than at once, and when the signal is cut the coil keeps the line beyond it live a moment longer while its current dies away. Stack rings up a column of iron for more turns, and both take longer. The ring is not a wire: nothing crosses it as copper, it only passes on its current. A coil only shapes a signal in time, and never heats, smelts or powers anything.
+
 **Galvanic cell.** A still water source touching potent sulfur is acid. Dip copper and an iron chain in it, both touching the water, and the copper carries a weak, steady 4 for as long as there is iron to eat: power with no redstone at all, far from anything. It eats one of its chains about once an in-game day, at random, and is spent when the last is gone; hang another and it starts again.
 
 ## Live Copper

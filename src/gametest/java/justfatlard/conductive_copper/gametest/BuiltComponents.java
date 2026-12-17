@@ -21,7 +21,9 @@ import net.minecraft.world.level.block.state.BlockState;
  * and the same plates with only air between hold nothing; still water by potent sulfur with copper
  * and an iron chain in it drives the copper weakly, until its iron is eaten; a charged capacitor
  * whose plates are joined empties at once, blowing an iron chain joining them, and with no fuse
- * arcs, scraping a stage of oxidation off a copper golem statue beside it.
+ * arcs, scraping a stage of oxidation off a copper golem statue beside it; a ring of copper around
+ * an iron block builds a signal slowly and holds it a moment after it is cut, where the same ring
+ * around stone is plain copper.
  *
  * <p>Full level only.
  */
@@ -42,7 +44,7 @@ public final class BuiltComponents implements FabricClientGameTest {
 
 			server.runOnServer(s -> {
 				ServerLevel level = s.overworld();
-				for (int x = -2; x <= 10; x++) for (int z = -2; z <= 42; z++) for (int y = -1; y <= 2; y++) {
+				for (int x = -2; x <= 10; x++) for (int z = -2; z <= 52; z++) for (int y = -1; y <= 2; y++) {
 					level.setBlockAndUpdate(origin.offset(x, y, z), (y == -1 ? Blocks.STONE : Blocks.AIR).defaultBlockState());
 				}
 			});
@@ -219,8 +221,48 @@ public final class BuiltComponents implements FabricClientGameTest {
 			check(after == 0, "a capacitor with its plates joined still held " + after);
 			boolean revived = server.computeOnServer(s -> s.overworld().getBlockState(defib.east(3).south()).is(Blocks.COPPER_GOLEM_STATUE.weathering().weathered()));
 			check(revived, "the arc of a discharging capacitor did not scrape a stage off the oxidized golem statue beside it");
+
+			// A coil: copper ringing an iron block, fed at the west of the ring, a lamp past the east.
+			// Beside it the same ring around stone.
+			BlockPos coil = origin.south(44).east(3), plain = origin.south(49).east(3);
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				for (BlockPos core : new BlockPos[] {coil, plain}) {
+					// Corners too: without them the ring's sides meet only at an edge, and do not touch.
+					for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
+						if (x != 0 || z != 0) level.setBlockAndUpdate(core.offset(x, 0, z), copper);
+					}
+					level.setBlockAndUpdate(core.east(2), Blocks.REDSTONE_LAMP.defaultBlockState());
+				}
+				level.setBlockAndUpdate(coil, Blocks.IRON_BLOCK.defaultBlockState());
+				level.setBlockAndUpdate(plain, Blocks.STONE.defaultBlockState());
+			});
+			context.waitTicks(SETTLE);
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				level.setBlockAndUpdate(coil.west(2), Blocks.REDSTONE_BLOCK.defaultBlockState());
+				level.setBlockAndUpdate(plain.west(2), Blocks.REDSTONE_BLOCK.defaultBlockState());
+			});
+			context.waitTicks(4);
+			int early = signal(server, coil.east()), plainEarly = signal(server, plain.east());
+			check(plainEarly == 15, "a copper ring around stone carried " + plainEarly + " at once, not 15");
+			check(early < 15, "a coil carried the full signal at once: " + early);
+			context.waitTicks(80);
+			int late = signal(server, coil.east());
+			check(late >= 14, "a coil fed for four seconds carried only " + late);
+			String coilLabel = server.computeOnServer(s -> justfatlard.conductive_copper.Coils.describe(s.overworld(), coil.east()));
+			check(coilLabel != null && coilLabel.startsWith("Coil ") && coilLabel.endsWith("/15, 1 turn"), "Block Tip reads \"" + coilLabel + "\" on a coil's ring");
+			server.runOnServer(s -> s.overworld().setBlockAndUpdate(coil.west(2), Blocks.STONE.defaultBlockState()));
+			context.waitTicks(4);
+			check(lit(server, coil.east(2)), "a coil let its lamp go dark the moment the feed was cut");
+			context.waitTicks(60);
+			check(!lit(server, coil.east(2)), "a coil kept its lamp lit three seconds after the feed was cut");
 		}
 		context.waitTicks(10);
+	}
+
+	private static int signal(TestServerContext server, BlockPos pos) {
+		return server.computeOnServer(s -> justfatlard.conductive_copper.ConductiveCopper.signalAt(s.overworld(), pos));
 	}
 
 	private static void strike(TestServerContext server, BlockPos rod) {

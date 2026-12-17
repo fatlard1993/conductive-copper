@@ -2,6 +2,7 @@ package justfatlard.conductive_copper.gametest;
 
 import justfatlard.conductive_copper.Capacitors;
 import justfatlard.conductive_copper.Cells;
+import justfatlard.conductive_copper.Coils;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection;
@@ -17,9 +18,9 @@ import net.minecraft.core.Direction;
 
 /**
  * What built components keep: a capacitor's charge and a galvanic cell both outlast a save and
- * reload, the cell found again when its chunk loads, as is an empty capacitor, though it has no
- * charge to keep; and a capacitor out in the rain leaks faster than its twin under a
- * roof.
+ * reload, the cell found again when its chunk loads; an empty capacitor and a coil are found again
+ * too, though neither has a charge to keep; and a capacitor out in the rain leaks faster than its
+ * twin under a roof.
  *
  * <p>Full level only.
  */
@@ -33,7 +34,7 @@ public final class ComponentsKeep implements FabricClientGameTest {
 
 		BlockState copper = Blocks.COPPER_BLOCK.waxed().unaffected().defaultBlockState();
 		BlockState wool = Blocks.WOOL.white().defaultBlockState();
-		BlockPos origin, cap, water, empty;
+		BlockPos origin, cap, water, empty, coil;
 		int charged;
 		TestWorldSave save;
 
@@ -47,6 +48,7 @@ public final class ComponentsKeep implements FabricClientGameTest {
 			cap = origin;
 			water = origin.south(5).east(2);
 			empty = origin.east(8);
+			coil = origin.east(8).south(5);
 			BlockPos o = origin;
 
 			server.runOnServer(s -> {
@@ -72,6 +74,8 @@ public final class ComponentsKeep implements FabricClientGameTest {
 				for (BlockPos wall : new BlockPos[] {water.east(2), water.east().north(), water.east().south()}) level.setBlockAndUpdate(wall, Blocks.GLASS.defaultBlockState());
 				level.setBlockAndUpdate(water, Blocks.WATER.defaultBlockState());
 				capacitor(level, empty, copper, wool);
+				level.setBlockAndUpdate(coil, Blocks.IRON_BLOCK.defaultBlockState());
+				for (Direction side : Direction.Plane.HORIZONTAL) level.setBlockAndUpdate(coil.relative(side), copper);
 			});
 			// Wait on the charge itself, not a set number of ticks: it should be most of the way in 80.
 			int waited = 0;
@@ -102,6 +106,8 @@ public final class ComponentsKeep implements FabricClientGameTest {
 			check(cell == Cells.STRENGTH, "the galvanic cell was not found again after loading: its copper reads " + cell);
 			boolean emptyFound = server.computeOnServer(s -> Capacitors.of(s.overworld(), empty.east(3)) != null);
 			check(emptyFound, "an empty capacitor was not found again after loading");
+			boolean coilFound = server.computeOnServer(s -> Coils.of(s.overworld(), coil.north()) != null);
+			check(coilFound, "a coil was not found again after loading");
 
 			// Twin capacitors in the rain, one under a roof: the one out in it leaks faster.
 			BlockPos open = origin.south(10), roofed = origin.south(13);

@@ -1,0 +1,215 @@
+package justfatlard.conductive_copper;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
+
+/**
+ * A coil, built rather than crafted: copper on all four sides of an iron block, a ring around it,
+ * and more rings around a taller column of iron for more turns. It resists change. A signal reaching
+ * the ring from outside builds up in it over a second or two, rather than at once, and when the
+ * signal is cut the coil keeps the line live a moment longer while its current dies away; each turn
+ * makes both slower.
+ *
+ * <p>The ring is a wall to the walk: nothing crosses it as copper. Each ring block gives what is
+ * beside it the coil's current as a source, and the coil follows the strongest signal reaching any
+ * ring block from outside, read without its own. Its current is momentary and is not saved: a coil
+ * goes with its chunk, and is found again, empty, when the chunk loads.
+ */
+public final class Coils {
+	private Coils() {}
+
+	public static final int MAX_TURNS = 16;
+	/** Ticks per turn for the current to build most of the way. */
+	private static final int RISE_TIME = 20;
+	/** Ticks per turn for it to die most of the way. */
+	private static final int FALL_TIME = 10;
+	private static final int STEP = 2;
+
+	public static final class Coil {
+		final BlockPos core;
+		final List<BlockPos> ring = new ArrayList<>();
+		int turns;
+		float current;
+		int shown;
+
+		Coil(BlockPos core) {
+			this.core = core;
+		}
+
+		public int level() {
+			return Math.min(15, (int) current);
+		}
+
+		public int turns() {
+			return turns;
+		}
+	}
+
+	private static final class World {
+		final List<Coil> all = new ArrayList<>();
+		final Map<BlockPos, Coil> byRing = new HashMap<>();
+		final Set<BlockPos> dirty = new HashSet<>();
+
+		void add(Coil coil) {
+			all.add(coil);
+			for (BlockPos pos : coil.ring) byRing.putIfAbsent(pos, coil);
+		}
+
+		void remove(Coil coil) {
+			all.remove(coil);
+			byRing.values().removeIf(c -> c == coil);
+		}
+	}
+
+	private static final Map<Level, World> WORLDS = new WeakHashMap<>();
+	private static final ThreadLocal<Coil> READING_FEED = new ThreadLocal<>();
+
+	private static World world(ServerLevel level) {
+		return WORLDS.computeIfAbsent(level, l -> new World());
+	}
+
+	/** The coil this block is a ring of, or null. Server only: one lookup. */
+	public static Coil of(Level level, BlockPos pos) {
+		if (level.isClientSide() || !(level instanceof ServerLevel server)) return null;
+		World w = WORLDS.get(server);
+		if (w == null || w.all.isEmpty()) return null;
+		return w.byRing.get(pos);
+	}
+
+	/** What Block Tip shows on a coil's ring: "Coil 9/15, 2 turns", its current, or null. */
+	public static String describe(Level level, BlockPos pos) {
+		Coil coil = of(level, pos);
+		return coil == null ? null : "Coil " + coil.level() + "/15, " + coil.turns() + (coil.turns() == 1 ? " turn" : " turns");
+	}
+
+	/** Whether the coil this ring block belongs to is the one reading its own feed. */
+	public static boolean reading(Coil coil) {
+		return coil == READING_FEED.get();
+	}
+
+	public static int at(Level level, BlockPos pos) {
+		Coil coil = of(level, pos);
+		return coil == null || reading(coil) ? 0 : coil.level();
+	}
+
+	public static void placed(Level level, BlockPos pos, BlockState state, BlockState old) {
+		if (!(level instanceof ServerLevel server)) return;
+		boolean matters = state.is(Blocks.IRON_BLOCK) || old.is(Blocks.IRON_BLOCK) || Cells.isCopper(state) || Cells.isCopper(old);
+		if (matters) world(server).dirty.add(pos.immutable());
+	}
+
+	public static void loaded(ServerLevel level, LevelChunk chunk) {
+		LevelChunkSection[] sections = chunk.getSections();
+		for (int i = 0; i < sections.length; i++) {
+			LevelChunkSection section = sections[i];
+			if (section.hasOnlyAir() || !section.maybeHas(state -> state.is(Blocks.IRON_BLOCK))) continue;
+			int baseY = chunk.getSectionYFromSectionIndex(i) << 4;
+			for (int x = 0; x < 16; x++) for (int y = 0; y < 16; y++) for (int z = 0; z < 16; z++) {
+				if (section.getBlockState(x, y, z).is(Blocks.IRON_BLOCK)) {
+					world(level).dirty.add(new BlockPos(chunk.getPos().getMinBlockX() + x, baseY + y, chunk.getPos().getMinBlockZ() + z));
+				}
+			}
+		}
+	}
+
+	public static void tick(ServerLevel level) {
+		World w = world(level);
+		// Gone with its chunk: let go, and found again when the chunk loads.
+		w.all.stream().filter(coil -> !ConductiveCopper.loaded(level, coil.core)).toList().forEach(w::remove);
+		if (!w.dirty.isEmpty()) rebuild(level, w);
+		if (w.all.isEmpty() || level.getGameTime() % STEP != 0) return;
+
+		for (Coil coil : new ArrayList<>(w.all)) {
+			int feed = 0;
+			READING_FEED.set(coil);
+			try {
+				for (BlockPos pos : coil.ring) feed = Math.max(feed, ConductiveCopper.signalAt(level, pos));
+			} finally {
+				READING_FEED.remove();
+			}
+			if (feed > coil.current) {
+				coil.current = Math.min(feed, coil.current + (feed - coil.current) * STEP / (RISE_TIME * coil.turns) + 0.01f);
+			} else if (coil.current > 0) {
+				coil.current = Math.max(feed, coil.current - coil.current * STEP / (FALL_TIME * coil.turns) - 0.01f);
+			}
+			if (coil.level() != coil.shown) {
+				coil.shown = coil.level();
+				wakeAround(level, coil);
+			}
+		}
+	}
+
+	/** Every line touching the ring, which a wake from the ring itself would not reach past the wall. */
+	private static void wakeAround(ServerLevel level, Coil coil) {
+		QuietNetworks.forget(level);
+		for (BlockPos pos : coil.ring) {
+			NetworkWake.wake(level, pos);
+			for (Direction dir : Direction.values()) {
+				BlockPos next = pos.relative(dir);
+				if (coil.ring.contains(next) || !ConductiveCopper.loaded(level, next)) continue;
+				if (ConductiveCopper.isConductor(level.getBlockState(next))) NetworkWake.wake(level, next);
+			}
+		}
+	}
+
+	private static void rebuild(ServerLevel level, World w) {
+		Set<BlockPos> seeds = new HashSet<>();
+		for (BlockPos pos : w.dirty) {
+			Coil here = w.byRing.get(pos);
+			if (here != null) w.remove(here);
+			for (Direction dir : Direction.values()) {
+				Coil near = w.byRing.get(pos.relative(dir));
+				if (near != null) w.remove(near);
+			}
+			seeds.add(pos);
+			for (Direction dir : Direction.values()) seeds.add(pos.relative(dir));
+		}
+		w.dirty.clear();
+		// A coil whose core was removed is found by the walk down from its old ring, not from here.
+		w.all.removeIf(coil -> !iron(level, coil.core));
+		w.byRing.values().removeIf(coil -> !w.all.contains(coil));
+
+		for (BlockPos seed : seeds) {
+			if (!iron(level, seed) || !ringed(level, seed)) continue;
+			BlockPos core = seed;
+			while (iron(level, core.below()) && ringed(level, core.below())) core = core.below();
+			BlockPos bottom = core;
+			if (w.all.stream().anyMatch(c -> c.core.equals(bottom))) continue;
+			Coil coil = new Coil(bottom);
+			BlockPos turn = bottom;
+			while (coil.turns < MAX_TURNS && iron(level, turn) && ringed(level, turn)) {
+				for (Direction dir : Direction.Plane.HORIZONTAL) coil.ring.add(turn.relative(dir).immutable());
+				coil.turns++;
+				turn = turn.above();
+			}
+			w.add(coil);
+			wakeAround(level, coil);
+		}
+	}
+
+	private static boolean iron(Level level, BlockPos pos) {
+		return ConductiveCopper.loaded(level, pos) && level.getBlockState(pos).is(Blocks.IRON_BLOCK);
+	}
+
+	private static boolean ringed(Level level, BlockPos iron) {
+		for (Direction dir : Direction.Plane.HORIZONTAL) {
+			BlockPos side = iron.relative(dir);
+			if (!ConductiveCopper.loaded(level, side) || !Cells.isCopper(level.getBlockState(side))) return false;
+		}
+		return true;
+	}
+}

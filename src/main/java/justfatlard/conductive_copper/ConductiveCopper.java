@@ -472,13 +472,17 @@ public class ConductiveCopper implements ModInitializer {
     public void onInitialize() {
         justfatlard.conductive_copper.block.MetalSlabs.register();
 
-        net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> Cells.loaded(level, chunk));
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> {
+            Cells.loaded(level, chunk);
+            Coils.loaded(level, chunk);
+        });
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_LEVEL_TICK.register(level -> {
             Pulses.tick(level);
             Quench.tick(level);
             HeatChanges.tick(level);
             Capacitors.tick(level);
             Cells.tick(level);
+            Coils.tick(level);
             Storms.tick(level);
             StaticCharge.tick(level);
         });
@@ -557,6 +561,9 @@ public class ConductiveCopper implements ModInitializer {
         boolean truncated = false;
 
         if (!loaded(world, copperPos)) return 0;
+        // A coil's ring carries the coil's current and nothing through it.
+        Coils.Coil startCoil = Coils.of(world, copperPos);
+        if (startCoil != null && !Coils.reading(startCoil)) return startCoil.level();
         BlockState startState = world.getBlockState(copperPos);
         int startResistance = getResistance(world, copperPos, startState);
         toVisit.add(new CopperNode(copperPos, startResistance));
@@ -592,6 +599,14 @@ public class ConductiveCopper implements ModInitializer {
                 BlockPos neighborPos = current.relative(dir);
                 if (!loaded(world, neighborPos)) continue;
                 BlockState neighborState = world.getBlockState(neighborPos);
+
+                Coils.Coil coil = Coils.of(world, neighborPos);
+                if (coil != null) {
+                    // A ring is a wall: read as a source of the coil's current, never walked into.
+                    if (!Coils.reading(coil)) maxSignal = Math.max(maxSignal, Math.max(0, coil.level() - currentResistance));
+                    if (maxSignal >= 15) return maxSignal;
+                    continue;
+                }
 
                 if (isConductor(neighborState, dir.getOpposite())) {
                     // Copper beside copper that it does not meet is neither the same line nor a
