@@ -354,8 +354,9 @@ public class ConductiveCopper implements ModInitializer {
      * block above it instead and answers 0 here, as it should.
      */
     public static int ownSignal(Level world, BlockPos pos, BlockState state) {
-        if (!carriesSource(state)) return 0;
-        return state.getDirectSignal(world, pos, Direction.UP);
+        int pulse = Pulses.at(world, pos);
+        if (!carriesSource(state)) return pulse;
+        return Math.max(pulse, state.getDirectSignal(world, pos, Direction.UP));
     }
 
     /** Whether this conductor has a redstone component riding on its copper. */
@@ -430,8 +431,12 @@ public class ConductiveCopper implements ModInitializer {
         justfatlard.conductive_copper.block.MetalSlabs.register();
 
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_LEVEL_TICK.register(level -> {
+            Pulses.tick(level);
             Storms.tick(level);
+            StaticCharge.tick(level);
         });
+        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register(
+            (handler, server) -> StaticCharge.forget(handler.getPlayer().getUUID()));
 
         if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("block-tip")) {
             justfatlard.conductive_copper.integration.CopperTipRegistration.register();

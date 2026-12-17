@@ -63,6 +63,8 @@ A copper line carrying a signal is live, and it does more than light a lamp.
 
 **Bubble columns.** Live metal under water splits it, and the gas rises: the water over it becomes a bubble column pushing up, as over soul sand, and goes back to still water when the power goes. A lift or an item elevator you switch with a lever, and safe to ride: the column carries the signal on up, but its gas wraps whoever rides it up off the metal, so they are not shocked as a swimmer in live water is. Its lowest block, against the metal, still shocks.
 
+**Static.** Walking on carpet builds a static charge, one strength for every four blocks, up to fifteen, and the next copper you step onto takes it with a snap: a short pulse down the line, as strong as the charge. Off the carpet it slowly bleeds away.
+
 ## Limits
 
 A copper line of more than **256 blocks** still carries, but its far end may get less signal than it should.

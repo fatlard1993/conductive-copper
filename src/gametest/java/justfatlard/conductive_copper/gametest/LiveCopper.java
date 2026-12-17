@@ -1,5 +1,6 @@
 package justfatlard.conductive_copper.gametest;
 
+import justfatlard.conductive_copper.Pulses;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection;
@@ -122,6 +123,19 @@ public final class LiveCopper implements FabricClientGameTest {
 			check(is(server, well.above(), Blocks.WATER) && is(server, well.above(3), Blocks.WATER),
 				"the bubble column stayed after the copper under it went dead");
 
+			// A pulse put into copper lights the lamp at the end of the line, then lets it go out.
+			BlockPos spark = origin.south(10);
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				for (int i = 0; i < 3; i++) level.setBlockAndUpdate(spark.east(i), COPPER.defaultBlockState());
+				level.setBlockAndUpdate(spark.east(3), Blocks.REDSTONE_LAMP.defaultBlockState());
+			});
+			context.waitTicks(SETTLE);
+			server.runOnServer(s -> Pulses.fire(s.overworld(), spark, 9));
+			context.waitTick();
+			check(lit(server, spark.east(3)), "a pulse put into copper did not light the lamp at the end of the line");
+			context.waitTicks(SETTLE * 2);
+			check(!lit(server, spark.east(3)), "the lamp stayed lit after the pulse ended");
 		}
 		context.waitTicks(10);
 	}

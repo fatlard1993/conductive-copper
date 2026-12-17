@@ -71,7 +71,7 @@ public final class NetworkWake {
             BlockPos current = toVisit.poll();
             BlockState currentState = world.getBlockState(current);
             int run = waterRun.get(current);
-            powered |= ConductiveCopper.carriesSource(currentState);
+            powered |= ConductiveCopper.carriesSource(currentState) || Pulses.at(world, current) > 0;
 
             for (Direction dir : Direction.values()) {
                 if (!ConductiveCopper.isConductor(currentState, dir)) continue;
