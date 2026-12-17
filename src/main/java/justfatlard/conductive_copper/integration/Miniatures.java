@@ -134,6 +134,28 @@ public final class Miniatures {
 		return exits;
 	}
 
+	/**
+	 * What the part is, for Block Tip: a single core's "One way, west to east" where a rod lets it
+	 * one way, else its "Resistance" across, or "Lossless"; several cores, how many lines. Null
+	 * for a miniature that carries nothing.
+	 */
+	public static String describe(Level level, BlockPos pos, BlockState state) {
+		if (!is(state)) return null;
+		List<Core> cores = cores(level, pos);
+		if (cores.isEmpty()) return null;
+		if (cores.size() > 1) return cores.size() + " separate lines";
+		Core core = cores.get(0);
+		int most = 0;
+		for (Direction from : Direction.values()) for (Direction to : Direction.values()) {
+			if (from == to || !core.pins(from) || !core.pins(to)) continue;
+			int forward = core.cost()[to.ordinal()][from.ordinal()], backward = core.cost()[from.ordinal()][to.ordinal()];
+			// The walk runs reader to source, so a signal from "from" to "to" is priced from "to".
+			if (forward >= 0 && backward < 0) return "One way, " + from.getName() + " to " + to.getName();
+			most = Math.max(most, forward);
+		}
+		return most == 0 ? "Lossless" : "Resistance " + most;
+	}
+
 	private static List<Core> cores(Level level, BlockPos pos) {
 		if (level.isClientSide()) return List.of();
 		long version = MinicraftCells.version(level, pos);

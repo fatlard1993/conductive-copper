@@ -123,6 +123,18 @@ public final class MiniatureWires implements FabricClientGameTest {
 			check(passed > 0 && lit(server, forward.east(2)), "a diode fed at its base did not pass the signal to its tip: " + passed);
 			check(back == 0 && !lit(server, backward.west(2)), "a diode fed at its tip let the signal back to its base: " + back);
 
+			// What Block Tip says of each part.
+			String[] labels = server.computeOnServer(s -> {
+				ServerLevel level = s.overworld();
+				return new String[] {
+					describe(level, forward), describe(level, resistor), describe(level, straight), describe(level, over), describe(level, bare)};
+			});
+			check("One way, west to east".equals(labels[0]), "a diode reads \"" + labels[0] + "\"");
+			check(("Resistance " + ConductiveCopper.IRON).equals(labels[1]), "an iron-cored wire reads \"" + labels[1] + "\"");
+			check("Lossless".equals(labels[2]), "a copper wire reads \"" + labels[2] + "\"");
+			check("2 separate lines".equals(labels[3]), "a crossover reads \"" + labels[3] + "\"");
+			check(labels[4] == null, "a miniature of wool reads \"" + labels[4] + "\"");
+
 			// A wire broken: the lamp past it goes dark.
 			server.runOnServer(s -> s.overworld().setBlockAndUpdate(straight, Blocks.AIR.defaultBlockState()));
 			context.waitTicks(SETTLE);
@@ -186,6 +198,10 @@ public final class MiniatureWires implements FabricClientGameTest {
 
 	private static int signal(TestServerContext server, BlockPos pos) {
 		return server.computeOnServer(s -> ConductiveCopper.signalAt(s.overworld(), pos));
+	}
+
+	private static String describe(ServerLevel level, BlockPos pos) {
+		return justfatlard.conductive_copper.integration.Miniatures.describe(level, pos, level.getBlockState(pos));
 	}
 
 	private static void check(boolean holds, String otherwise) {

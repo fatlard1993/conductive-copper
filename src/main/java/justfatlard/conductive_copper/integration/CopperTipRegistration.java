@@ -43,6 +43,8 @@ public final class CopperTipRegistration {
 			return justfatlard.conductive_copper.Shocks.soaked(level, above, cover) ? "Soaked" : "Insulated";
 		});
 
+		BlockTipApi.describe((level, pos, state, player) -> Miniatures.describe(level, pos, state));
+
 		BlockTipApi.describe((level, pos, state, player) -> {
 			if (!ConductiveCopper.isConductor(state)) return null;
 
