@@ -79,6 +79,49 @@ public final class LiveCopper implements FabricClientGameTest {
 			float after = server.computeOnServer(s -> ((Pig) s.overworld().getEntity(pig)).getHealth());
 			check(after < before, "a pig in water beside live copper was not shocked: health " + before + " then " + after);
 
+			// Water over live copper bubbles up; cut the power and it is still water again.
+			BlockPos well = origin.south(5);
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				level.setBlockAndUpdate(well, COPPER.defaultBlockState());
+				for (int y = 1; y <= 3; y++) {
+					for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+						if (dx != 0 || dz != 0) level.setBlockAndUpdate(well.offset(dx, y, dz), Blocks.GLASS.defaultBlockState());
+					}
+					level.setBlockAndUpdate(well.above(y), Blocks.WATER.defaultBlockState());
+				}
+			});
+			context.waitTicks(SETTLE);
+			check(is(server, well.above(), Blocks.WATER), "water over dead copper bubbled");
+			server.runOnServer(s -> s.overworld().setBlockAndUpdate(well.below(), Blocks.REDSTONE_BLOCK.defaultBlockState()));
+			context.waitTicks(SETTLE);
+			check(is(server, well.above(), Blocks.BUBBLE_COLUMN) && is(server, well.above(3), Blocks.BUBBLE_COLUMN),
+				"water over live copper did not become a bubble column all the way up");
+			check(!server.computeOnServer(s -> s.overworld().getBlockState(well.above()).getValue(BlockStateProperties.DRAG)),
+				"the column over live copper pulls down rather than pushing up");
+			// It is a lift: a pig riding it, held in by glass over the top, comes to no harm.
+			UUID rider = server.computeOnServer(s -> {
+				ServerLevel level = s.overworld();
+				level.setBlockAndUpdate(well.above(4), Blocks.GLASS.defaultBlockState());
+				Pig animal = EntityTypes.PIG.create(level, EntitySpawnReason.COMMAND);
+				animal.snapTo(Vec3.atBottomCenterOf(well.above()));
+				level.addFreshEntity(animal);
+				return animal.getUUID();
+			});
+			context.waitTicks(40);
+			boolean riding = server.computeOnServer(s -> s.overworld().getBlockState(s.overworld().getEntity(rider).blockPosition()).is(Blocks.BUBBLE_COLUMN));
+			check(riding, "the pig is not in the bubble column, so the ride test proves nothing");
+			float ridden = server.computeOnServer(s -> ((Pig) s.overworld().getEntity(rider)).getHealth());
+			check(ridden == full, "a pig riding a bubble column over live copper was shocked: health " + ridden);
+			server.runOnServer(s -> {
+				s.overworld().getEntity(rider).discard();
+				s.overworld().setBlockAndUpdate(well.above(4), Blocks.AIR.defaultBlockState());
+			});
+			server.runOnServer(s -> s.overworld().setBlockAndUpdate(well.below(), Blocks.STONE.defaultBlockState()));
+			context.waitTicks(SETTLE);
+			check(is(server, well.above(), Blocks.WATER) && is(server, well.above(3), Blocks.WATER),
+				"the bubble column stayed after the copper under it went dead");
+
 		}
 		context.waitTicks(10);
 	}

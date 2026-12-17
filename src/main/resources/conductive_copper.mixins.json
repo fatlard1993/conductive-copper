@@ -10,7 +10,8 @@
     "CopperRemovalMixin",
     "CopperPlacementMixin",
     "ShockMixin",
-    "LightningTargets"
+    "LightningTargets",
+    "BubbleColumnMixin"
   ],
   "injectors": {
     "defaultRequire": 1

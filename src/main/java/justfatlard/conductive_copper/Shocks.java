@@ -10,6 +10,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -17,7 +18,9 @@ import net.minecraft.world.level.block.state.BlockState;
  * or with its feet in water, or swimming in water that carries a signal.
  *
  * <p>Wet is the game's own wet, in water or rain, so a dry mob crosses a live floor unharmed and
- * a carpet laid over it keeps everyone off the copper. Read every ten ticks, which is as often
+ * a carpet laid over it keeps everyone off the copper. A bubble column carries a signal as water
+ * does, but its gas wraps whoever rides it up off the metal, so the lift over live metal is safe
+ * to ride; its lowest block, against the metal, shocks as any live water does. Read every ten ticks, which is as often
  * as a creature can be hurt at all.
  */
 public final class Shocks {
@@ -35,8 +38,9 @@ public final class Shocks {
 
 		int strength = 0;
 		BlockPos feet = entity.blockPosition();
-		if (entity.isInWater() && LiveWater.mayBeLive(level, feet)
-				&& ConductiveCopper.isWater(level.getBlockState(feet))) {
+		BlockState wet = level.getBlockState(feet);
+		boolean riding = wet.is(Blocks.BUBBLE_COLUMN) && level.getBlockState(feet.below()).is(Blocks.BUBBLE_COLUMN);
+		if (entity.isInWater() && LiveWater.mayBeLive(level, feet) && ConductiveCopper.isWater(wet) && !riding) {
 			strength = ConductiveCopper.signalAt(level, feet);
 		}
 		if (strength == 0 && entity.onGround()) {

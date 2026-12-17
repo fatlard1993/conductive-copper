@@ -61,6 +61,8 @@ A copper line carrying a signal is live, and it does more than light a lamp.
 
 **Lightning.** In a thunderstorm, metal armour draws strikes: a player out in the rain in iron, chainmail, gold, copper or netherite is struck more often, more for each piece. A full set draws one every two or three minutes. Leather adds nothing, and a lightning rod in range still takes the strike.
 
+**Bubble columns.** Live metal under water splits it, and the gas rises: the water over it becomes a bubble column pushing up, as over soul sand, and goes back to still water when the power goes. A lift or an item elevator you switch with a lever, and safe to ride: the column carries the signal on up, but its gas wraps whoever rides it up off the metal, so they are not shocked as a swimmer in live water is. Its lowest block, against the metal, still shocks.
+
 ## Limits
 
 A copper line of more than **256 blocks** still carries, but its far end may get less signal than it should.

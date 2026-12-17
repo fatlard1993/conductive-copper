@@ -138,6 +138,9 @@ public final class NetworkWake {
             BlockState state = world.getBlockState(node.getKey());
             if (ConductiveCopper.isWater(state)) {
                 water.add(node.getKey());
+            } else {
+                // Metal: the water standing on it may be due to start bubbling, or to stop.
+                BubbleColumns.refresh(world, node.getKey(), state);
             }
         }
         LiveWater.walked(world, water, powered);
