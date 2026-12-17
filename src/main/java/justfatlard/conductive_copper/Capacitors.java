@@ -37,7 +37,9 @@ import java.util.WeakHashMap;
  * Both plates give the charge to their lines as a source, so when the feed goes the lines stay
  * live while it lasts. It leaks slowly, four times as fast in rain or with water touching it, and
  * empties at once if either line is grounded. Join its plates while it is charged and it empties at
- * once as a surge through whatever joins them, strong enough from half charge to blow a fuse.
+ * once as a surge through whatever joins them, strong enough from half charge to blow a fuse. With a
+ * block of coal on each line facing across one block of air, it arcs over from half charge in a
+ * flash ({@link ArcLamps}).
  *
  * <p>The structure is found again whenever a block in or beside one changes. Each capacitor's
  * charge is saved, an empty one's too, under the plate's lowest corner and the axis across the gap,
@@ -178,6 +180,14 @@ public final class Capacitors {
 			cap.shorted = line.contains(cap.plateB.get(0));
 			// Joined while charged: it empties at once, through whatever joins it.
 			if (cap.shorted && cap.level() >= 1) Surges.surge(level, cap.plateA.get(0), line, cap.level());
+			// Coal on each line across a block of air: from half charge it arcs over, and empties.
+			if (!cap.shorted && cap.level() >= ArcLamps.STRIKES) {
+				BlockPos arc = ArcLamps.gapBetween(level, line, Surges.line(level, cap.plateB.get(0)));
+				if (arc != null) {
+					cap.charge = 0;
+					ArcLamps.strike(level, arc);
+				}
+			}
 		}
 		if (cap.shorted || (check && grounded(level, cap))) {
 			cap.charge = 0;
