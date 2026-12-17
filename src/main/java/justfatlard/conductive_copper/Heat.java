@@ -139,6 +139,8 @@ public final class Heat {
 
 		while (!frontier.isEmpty()) {
 			BlockPos node = frontier.poll();
+			int overload = Overloads.at(level, node);
+			if (overload > 0) warmSeeds.merge(node, overload, Math::max);
 			for (Direction dir : Direction.values()) {
 				BlockPos next = node.relative(dir);
 				if (losses.containsKey(next) || !ConductiveCopper.loaded(level, next)) continue;

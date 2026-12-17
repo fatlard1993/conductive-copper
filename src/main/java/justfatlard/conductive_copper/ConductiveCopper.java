@@ -508,6 +508,7 @@ public class ConductiveCopper implements ModInitializer {
             Cells.tick(level);
             Coils.tick(level);
             Quartz.tick(level);
+            Overloads.tick(level);
             Storms.tick(level);
             StaticCharge.tick(level);
         });

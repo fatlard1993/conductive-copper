@@ -20,7 +20,8 @@ public final class Thaw {
 	private Thaw() {}
 
 	public static boolean ticksForHeat(BlockState state) {
-		return state.is(Blocks.PACKED_ICE) || state.is(Blocks.SNOW_BLOCK) || state.is(Blocks.POWDER_SNOW) || state.is(Blocks.COAL_BLOCK);
+		return state.is(Blocks.PACKED_ICE) || state.is(Blocks.SNOW_BLOCK) || state.is(Blocks.POWDER_SNOW) || state.is(Blocks.COAL_BLOCK)
+			|| state.is(net.minecraft.tags.BlockTags.WOOL) || state.is(net.minecraft.tags.BlockTags.WOOL_CARPETS);
 	}
 
 	/** @return whether the block melted, so the game's own random tick should not run */
@@ -33,6 +34,23 @@ public final class Thaw {
 				level.setBlockAndUpdate(above, net.minecraft.world.level.block.BaseFireBlock.getState(level, above));
 			}
 			return false;
+		}
+		if (state.is(net.minecraft.tags.BlockTags.WOOL_CARPETS)) {
+			// Carpet on hot metal scorches through and burns where it lies.
+			if (Heat.beside(level, pos) >= Heat.HOT) level.setBlockAndUpdate(pos, net.minecraft.world.level.block.BaseFireBlock.getState(level, pos));
+			return true;
+		}
+		if (state.is(net.minecraft.tags.BlockTags.WOOL)) {
+			// Wool touching hot metal smoulders and catches, on the first open side it has.
+			if (Heat.beside(level, pos) < Heat.HOT) return true;
+			for (net.minecraft.core.Direction dir : new net.minecraft.core.Direction[] {net.minecraft.core.Direction.UP, net.minecraft.core.Direction.NORTH, net.minecraft.core.Direction.SOUTH, net.minecraft.core.Direction.EAST, net.minecraft.core.Direction.WEST}) {
+				BlockPos open = pos.relative(dir);
+				if (level.getBlockState(open).isAir()) {
+					level.setBlockAndUpdate(open, net.minecraft.world.level.block.BaseFireBlock.getState(level, open));
+					break;
+				}
+			}
+			return true;
 		}
 		boolean snow = block == Blocks.SNOW || block == Blocks.SNOW_BLOCK || block == Blocks.POWDER_SNOW;
 		boolean ice = block == Blocks.ICE || block == Blocks.FROSTED_ICE;

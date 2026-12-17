@@ -85,6 +85,7 @@ public final class Surges {
 		}
 
 		arc(level, origin, line, strength);
+		Overloads.overload(level, line, strength);
 		return Outcome.ARCED;
 	}
 

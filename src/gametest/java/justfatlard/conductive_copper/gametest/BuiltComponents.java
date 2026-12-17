@@ -133,6 +133,54 @@ public final class BuiltComponents implements FabricClientGameTest {
 			});
 			check(health < 10, "a pig standing on an ungrounded, unfused line was not shocked by the arc: health " + health);
 
+			// The arc overloads its line: hot through, enough to set wool and carpet touching it
+			// alight. The line whose fuse blew stays cold.
+			int arcHeat = server.computeOnServer(s -> justfatlard.conductive_copper.Heat.at(s.overworld(), arced.east(2)));
+			check(arcHeat >= justfatlard.conductive_copper.Heat.HOT, "a line an arc ran through is " + arcHeat + ", not hot");
+			int fusedHeat = server.computeOnServer(s -> justfatlard.conductive_copper.Heat.at(s.overworld(), fused.east(1)));
+			check(fusedHeat == 0, "a line whose fuse blew was heated to " + fusedHeat);
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				level.setBlockAndUpdate(arced.east(2).north(), Blocks.WOOL.white().defaultBlockState());
+				level.setBlockAndUpdate(arced.east(4).above(), Blocks.CARPET.white().defaultBlockState());
+				level.setBlockAndUpdate(fused.east(1).north(), Blocks.WOOL.white().defaultBlockState());
+				for (BlockPos pos : new BlockPos[] {arced.east(2).north(), arced.east(4).above(), fused.east(1).north()}) {
+					level.getBlockState(pos).randomTick(level, pos, level.getRandom());
+				}
+			});
+			check(is(server, arced.east(2).north().above(), Blocks.FIRE), "wool beside an overloaded line did not catch");
+			check(is(server, arced.east(4).above(), Blocks.FIRE), "carpet on an overloaded line did not catch");
+			check(!is(server, fused.east(1).north().above(), Blocks.FIRE), "wool beside a line whose fuse blew caught fire");
+
+			// A weak surge arcs weakly: a capacitor fed down eight blocks of exposed copper charges to
+			// about 7, and shorted it only warms its line, too little to light anything.
+			BlockPos weak = origin.south(60).west(2);
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				level.setBlockAndUpdate(weak, Blocks.REDSTONE_BLOCK.defaultBlockState());
+				for (int x = 1; x <= 8; x++) level.setBlockAndUpdate(weak.east(x), Blocks.COPPER_BLOCK.waxed().exposed().defaultBlockState());
+				level.setBlockAndUpdate(weak.east(9), copper);
+				level.setBlockAndUpdate(weak.east(10), Blocks.WOOL.white().defaultBlockState());
+				level.setBlockAndUpdate(weak.east(11), copper);
+			});
+			context.waitTicks(100);
+			int weakCharge = server.computeOnServer(s -> justfatlard.conductive_copper.Capacitors.at(s.overworld(), weak.east(11)));
+			check(weakCharge > 0 && weakCharge < justfatlard.conductive_copper.Overloads.BURNS, "the weakly fed capacitor charged to " + weakCharge + ": the lane is wrong");
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				level.setBlockAndUpdate(weak, Blocks.STONE.defaultBlockState());
+				for (int x = 9; x <= 11; x++) level.setBlockAndUpdate(weak.east(x).above(), copper);
+			});
+			context.waitTicks(30);
+			int weakHeat = server.computeOnServer(s -> justfatlard.conductive_copper.Heat.at(s.overworld(), weak.east(5)));
+			check(weakHeat > 0 && weakHeat < justfatlard.conductive_copper.Heat.HOT, "a capacitor shorted at " + weakCharge + " left its line at heat " + weakHeat + ", not warm and short of Hot");
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				for (BlockPos pos : new BlockPos[] {arced.east(2).north(), arced.east(2).north().above(), arced.east(4).above(), fused.east(1).north()}) {
+					level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+				}
+			});
+
 			// Plates two blocks high, wool between: fed on one, a lamp on the other.
 			BlockPos cap = origin.south(19), gap = origin.south(23);
 			server.runOnServer(s -> {
