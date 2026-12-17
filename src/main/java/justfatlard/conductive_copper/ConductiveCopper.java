@@ -3,6 +3,7 @@ package justfatlard.conductive_copper;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.Level;
 import justfatlard.conductive_copper.integration.MixedSlabIntegration;
 import net.minecraft.world.level.block.Block;
@@ -87,11 +88,16 @@ public class ConductiveCopper implements ModInitializer {
         RESISTANCE.put(Blocks.RAIL, IRON);
     }
 
-    /** What a block of still water costs: a signal crosses three and dies in the fourth. */
-    public static final int WATER = 4;
-
-    /** How many blocks of water in a row a signal can cross and still be felt past them. */
-    public static final int WATER_REACH = 15 / WATER;
+    /**
+     * What water costs a block, by how much is dissolved in it. Fresh water is nearly pure and
+     * crosses three blocks; the ocean's salt carries four; water touching potent sulfur is an acid
+     * and carries seven. Flowing water is the thinnest of all, crossing two, which is still enough
+     * to close a gap it floods into. Ice is not water and carries nothing.
+     */
+    public static final int SULFUR_WATER = 2;
+    public static final int SEA_WATER = 3;
+    public static final int FRESH_WATER = 4;
+    public static final int FLOWING_WATER = 5;
 
     /** Registers a conductor that is not one of the game's own, such as this mod's slabs. */
     public static void addConductor(Block block, int resistance) {
@@ -179,7 +185,7 @@ public class ConductiveCopper implements ModInitializer {
      */
     public static int getResistance(BlockState state) {
         Block block = state.getBlock();
-        if (isStillWater(state)) return WATER;
+        if (isWater(state)) return isFlowing(state) ? FLOWING_WATER : FRESH_WATER;
         int direct = getResistance(block);
         if (direct != Integer.MAX_VALUE || !MixedSlabIntegration.mightBeMixedSlab(block)) return direct;
 
@@ -190,9 +196,22 @@ public class ConductiveCopper implements ModInitializer {
         return best;
     }
 
+    /**
+     * What crossing this block costs where it stands: water is priced by what is in it, which
+     * only its place can say. Everything else costs what its state costs.
+     */
+    public static int getResistance(Level world, BlockPos pos, BlockState state) {
+        if (!isWater(state) || isFlowing(state)) return getResistance(state);
+        for (Direction dir : Direction.values()) {
+            BlockPos beside = pos.relative(dir);
+            if (loaded(world, beside) && world.getBlockState(beside).is(Blocks.POTENT_SULFUR)) return SULFUR_WATER;
+        }
+        return world.getBiome(pos).is(BiomeTags.IS_OCEAN) ? SEA_WATER : FRESH_WATER;
+    }
+
     /** The same question block-tip asks, seeing through a mixed slab as everything else does. */
-    public static Integer resistanceOf(BlockState state) {
-        int resistance = getResistance(state);
+    public static Integer resistanceOf(Level world, BlockPos pos, BlockState state) {
+        int resistance = getResistance(world, pos, state);
         return resistance == Integer.MAX_VALUE ? null : resistance;
     }
 
@@ -201,22 +220,28 @@ public class ConductiveCopper implements ModInitializer {
     }
 
     /**
-     * A water source carries a signal; flowing water does not, nor does water held by a block that
-     * does not conduct, such as a waterlogged stone stair. Water held by a conductor is that
-     * conductor's: it costs what the metal costs, and joins it to the water around it.
+     * Water standing in a block of its own carries a signal, still or flowing, and so does a bubble
+     * column, which is water moving. Water held by a block that does not conduct, such as a
+     * waterlogged stone stair, does not. Water held by a conductor is that conductor's: it costs
+     * what the metal costs, and joins it to the water around it.
      */
-    public static boolean isStillWater(BlockState state) {
-        return state.getBlock() == Blocks.WATER && state.getFluidState().isSource();
+    public static boolean isWater(BlockState state) {
+        Block block = state.getBlock();
+        return block == Blocks.WATER || block == Blocks.BUBBLE_COLUMN;
+    }
+
+    private static boolean isFlowing(BlockState state) {
+        return !state.getFluidState().isSource();
     }
 
     private static boolean holdsWater(BlockState state) {
-        return state.getFluidState().isSource() && state.getBlock() != Blocks.WATER;
+        return state.getFluidState().isSource() && !isWater(state);
     }
 
     public static boolean isConductor(BlockState state) {
         Block block = state.getBlock();
         if (isConductor(block)) return true;
-        if (isStillWater(state)) return true;
+        if (isWater(state)) return true;
         if (!MixedSlabIntegration.mightBeMixedSlab(block)) return false;
 
         // A cut copper slab built into a mixed slab is still copper and still touching its
@@ -252,7 +277,7 @@ public class ConductiveCopper implements ModInitializer {
             if (holdsWater(state)) return FULL;
             return SHAPED.computeIfAbsent(state, ConductiveCopper::eighthsOfShape);
         }
-        if (isStillWater(state)) return FULL;
+        if (isWater(state)) return FULL;
         if (!MixedSlabIntegration.mightBeMixedSlab(block)) return 0;
 
         List<Block> halves = MixedSlabIntegration.halvesOf(state);
@@ -477,7 +502,7 @@ public class ConductiveCopper implements ModInitializer {
 
         if (!loaded(world, copperPos)) return 0;
         BlockState startState = world.getBlockState(copperPos);
-        int startResistance = getResistance(startState);
+        int startResistance = getResistance(world, copperPos, startState);
         toVisit.add(new CopperNode(copperPos, startResistance));
         minResistance.put(copperPos, startResistance);
 
@@ -522,7 +547,7 @@ public class ConductiveCopper implements ModInitializer {
                         continue;
                     }
 
-                    int crossing = getResistance(neighborState);
+                    int crossing = getResistance(world, neighborPos, neighborState);
                     // Belt and braces against the pair disagreeing again: anything that says it
                     // conducts but cannot price the crossing is dropped rather than added to a
                     // running total, where MAX_VALUE would wrap the sum negative and make the

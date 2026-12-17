@@ -44,11 +44,14 @@ public final class NetworkWake {
     }
 
     /**
-     * Water is walked only as far as a signal could cross it: {@link ConductiveCopper#WATER_REACH}
-     * blocks of it in a row, counted from the last metal. Past that nothing a change here could
-     * reach is waiting, and a copper line on a beach would otherwise walk the ocean, every time
-     * kelp grew beside it.
+     * Water is walked only as far as a signal could cross it: until what the water since the last
+     * metal costs has eaten a whole signal. Past that nothing a change here could reach is waiting,
+     * and a copper line on a beach would otherwise walk the ocean, every time kelp grew beside it.
      */
+    private static int waterCost(Level world, BlockPos pos, BlockState state) {
+        return ConductiveCopper.isWater(state) ? ConductiveCopper.getResistance(world, pos, state) : 0;
+    }
+
     private static void propagateUpdates(Level world, BlockPos startPos) {
         Map<BlockPos, Integer> waterRun = new HashMap<>();
         Set<BlockPos> neighborsToUpdate = new HashSet<>();
@@ -57,7 +60,7 @@ public final class NetworkWake {
         boolean whole = true;
 
         toVisit.add(startPos);
-        waterRun.put(startPos, ConductiveCopper.isStillWater(world.getBlockState(startPos)) ? 1 : 0);
+        waterRun.put(startPos, waterCost(world, startPos, world.getBlockState(startPos)));
 
         while (!toVisit.isEmpty()) {
             if (waterRun.size() >= ConductiveCopper.MAX_NETWORK_SIZE) {
@@ -92,8 +95,8 @@ public final class NetworkWake {
                 if (ConductiveCopper.isConductor(neighborState, dir.getOpposite())) {
                     if (!ConductiveCopper.touches(currentState, neighborState, dir)) continue;
 
-                    int nextRun = ConductiveCopper.isStillWater(neighborState) ? run + 1 : 0;
-                    if (nextRun > ConductiveCopper.WATER_REACH) {
+                    int nextRun = ConductiveCopper.isWater(neighborState) ? run + waterCost(world, neighborPos, neighborState) : 0;
+                    if (nextRun >= 15) {
                         // Not whole: a source out in the water could still reach back in here.
                         whole = false;
                         continue;

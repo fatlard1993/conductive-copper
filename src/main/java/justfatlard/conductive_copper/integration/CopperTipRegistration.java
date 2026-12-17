@@ -29,7 +29,7 @@ public final class CopperTipRegistration {
 		});
 
 		BlockTipApi.describe((level, pos, state, player) -> {
-			Integer resistance = ConductiveCopper.resistanceOf(state);
+			Integer resistance = ConductiveCopper.resistanceOf(level, pos, state);
 			if (resistance == null) return null;
 
 			return resistance == 0
