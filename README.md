@@ -2,7 +2,9 @@
 
 Redstone dust cannot climb. Copper can: copper blocks carry a signal, up a wall as easily as along the floor, and pay for their oxidation in signal strength.
 
-The copper that carries: full blocks, cut, chiseled, grates, cut copper stairs and slabs, and bulbs. Doors, trapdoors, bars, chains and lightning rods do not. Waxing does not insulate, it only stops the copper weathering. Gold carries a signal too, and since it never oxidizes it never loses any: the lossless wire.
+The copper that carries: full blocks, cut, chiseled, grates, cut copper stairs and slabs, bulbs, bars and chains. Doors, trapdoors and lightning rods do not. Waxing does not insulate, it only stops the copper weathering. Gold carries a signal too, and since it never oxidizes it never loses any: the lossless wire.
+
+Iron carries one as well, but it is a poor conductor and costs as much as fully oxidized copper: iron bars, iron chains and plain rails, good for a short link and no further. Powered, detector and activator rails stay redstone components, reading the line rather than carrying it.
 
 A block a lever, button or repeater powers passes that on to copper beside it, as it would to dust, and a signal takes the route through copper and gold that costs it least. A copper bulb toggles when a signal arrives, and shows itself powered while it has one.
 
@@ -25,6 +27,7 @@ The mast stays up afterwards. It works now.
 | Weathered | 2 |
 | Oxidized | 3 |
 | Gold block | 0 (never changes) |
+| Iron bars, chains and rails | 3 (never changes) |
 
 ## Examples
 
@@ -34,7 +37,7 @@ Starting with a lever (power level 15):
 - **5 weathered copper blocks** → Signal strength 5 (15 - 5×2)
 - **5 oxidized copper blocks** → Signal strength 0 (15 - 5×3 = 0)
 
-Mix different oxidation levels to control signal decay. The mod automatically finds the lowest-resistance path through your network, and gold and copper join freely.
+Mix different oxidation levels to control signal decay. The mod automatically finds the lowest-resistance path through your network, and copper, gold and iron join freely.
 
 Slabs and stairs conduct only through the faces their copper touches. A bottom slab carries a signal down and sideways but not up into the block above it, and a bottom slab beside a top slab does not connect at all; stairs join each other only where their copper meets.
 

@@ -53,8 +53,15 @@ public class ConductiveCopper implements ModInitializer {
         }
     }
 
+    /**
+     * What iron costs a block: five of it eat a lever's whole signal. The powered, detector and
+     * activator rails are left out: they are redstone components in their own right, and a rail
+     * that carried the line would stop reading it.
+     */
+    public static final int IRON = 3;
+
     // What a signal loses crossing each conductor. Copper pays for its oxidation; gold does not
-    // oxidise and pays nothing.
+    // oxidise and pays nothing; iron is cheap and pays as much as copper at its worst.
     //
     // Weathering copper variants are not individual Blocks.* constants: they hang off
     // WeatheringCopperCollection<Block> via .weathering()/.waxed(), then
@@ -70,8 +77,14 @@ public class ConductiveCopper implements ModInitializer {
         addFamily(Blocks.CUT_COPPER_STAIRS, false);
         addFamily(Blocks.CUT_COPPER_SLAB, false);
         addFamily(Blocks.COPPER_BULB, true);
+        addFamily(Blocks.COPPER_BARS, false);
+        addFamily(Blocks.COPPER_CHAIN, false);
 
         RESISTANCE.put(Blocks.GOLD_BLOCK, 0);
+
+        RESISTANCE.put(Blocks.IRON_BARS, IRON);
+        RESISTANCE.put(Blocks.IRON_CHAIN, IRON);
+        RESISTANCE.put(Blocks.RAIL, IRON);
     }
 
     /** Registers all eight weathering/waxed variants of a copper block family. */
