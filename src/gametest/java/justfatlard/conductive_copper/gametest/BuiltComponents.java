@@ -15,7 +15,8 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Components built from blocks that follow the rules, not crafted ones: a lightning rod in a
- * copper run passes a signal from its base to its tip and not back.
+ * copper run passes a signal from its base to its tip and not back; lightning on a rod joined to
+ * a line blows the iron chains in it, goes to ground through mud instead, or with neither arcs.
  *
  * <p>Full level only.
  */
@@ -36,7 +37,7 @@ public final class BuiltComponents implements FabricClientGameTest {
 
 			server.runOnServer(s -> {
 				ServerLevel level = s.overworld();
-				for (int x = -2; x <= 10; x++) for (int z = -2; z <= 10; z++) for (int y = -1; y <= 2; y++) {
+				for (int x = -2; x <= 10; x++) for (int z = -2; z <= 18; z++) for (int y = -1; y <= 2; y++) {
 					level.setBlockAndUpdate(origin.offset(x, y, z), (y == -1 ? Blocks.STONE : Blocks.AIR).defaultBlockState());
 				}
 			});
@@ -69,8 +70,55 @@ public final class BuiltComponents implements FabricClientGameTest {
 			check(lit(server, forward.east(4)), "a lamp past a lightning rod fed at its base was dark");
 			check(!lit(server, backward), "a lightning rod let a signal back from its tip to its base");
 			check(lit(server, direct.east(3)), "a lamp at a lightning rod's tip was dark");
+
+			// Lightning on a rod standing on a line with an iron chain in it: the chain blows.
+			BlockPos fused = origin.south(9), grounded = origin.south(12), arced = origin.south(15);
+			BlockState chain = Blocks.IRON_CHAIN.defaultBlockState()
+				.setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, Direction.Axis.X);
+			BlockState rodUp = Blocks.LIGHTNING_ROD.waxed().unaffected().defaultBlockState();
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				for (BlockPos lane : new BlockPos[] {fused, grounded, arced}) {
+					for (int i = 1; i <= 4; i++) level.setBlockAndUpdate(lane.east(i), copper);
+					level.setBlockAndUpdate(lane.east(1).above(), rodUp);
+				}
+				level.setBlockAndUpdate(fused.east(3), chain);
+				level.setBlockAndUpdate(grounded.east(3), chain);
+				// The same line, with mud under its far end: the surge goes to ground.
+				level.setBlockAndUpdate(grounded.east(4).below(), Blocks.MUD.defaultBlockState());
+			});
+			context.waitTicks(SETTLE);
+			strike(server, fused.east(1).above());
+			strike(server, grounded.east(1).above());
+			context.waitTicks(2);
+			check(!is(server, fused.east(3), Blocks.IRON_CHAIN), "lightning on an ungrounded line left its iron chain whole");
+			check(is(server, grounded.east(3), Blocks.IRON_CHAIN), "lightning on a line grounded in mud blew its iron chain");
+
+			// Neither fuse nor ground: it arcs, and a pig standing on the line is shocked.
+			float health = server.computeOnServer(s -> {
+				ServerLevel level = s.overworld();
+				net.minecraft.world.entity.animal.pig.Pig pig = net.minecraft.world.entity.EntityTypes.PIG.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+				pig.snapTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(arced.east(3).above()));
+				level.addFreshEntity(pig);
+				BlockState rod = level.getBlockState(arced.east(1).above());
+				((net.minecraft.world.level.block.LightningRodBlock) rod.getBlock()).onLightningStrike(rod, level, arced.east(1).above());
+				return pig.getHealth();
+			});
+			check(health < 10, "a pig standing on an ungrounded, unfused line was not shocked by the arc: health " + health);
 		}
 		context.waitTicks(10);
+	}
+
+	private static void strike(TestServerContext server, BlockPos rod) {
+		server.runOnServer(s -> {
+			ServerLevel level = s.overworld();
+			BlockState state = level.getBlockState(rod);
+			((net.minecraft.world.level.block.LightningRodBlock) state.getBlock()).onLightningStrike(state, level, rod);
+		});
+	}
+
+	private static boolean is(TestServerContext server, BlockPos pos, net.minecraft.world.level.block.Block block) {
+		return server.computeOnServer(s -> s.overworld().getBlockState(pos).is(block));
 	}
 
 	private static boolean lit(TestServerContext server, BlockPos lamp) {

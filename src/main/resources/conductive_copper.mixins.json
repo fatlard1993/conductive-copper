@@ -14,7 +14,8 @@
     "BubbleColumnMixin",
     "HeatMixin",
     "WeatherMixin",
-    "WarmFloorMixin"
+    "WarmFloorMixin",
+    "LightningRodMixin"
   ],
   "injectors": {
     "defaultRequire": 1

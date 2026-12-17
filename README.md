@@ -59,6 +59,14 @@ There are no component blocks to craft. A component is something you build out o
 
 **Diode.** A lightning rod laid in a copper run touches the line only at its two ends, and passes a signal one way only: in at the end it stands on, out at the end it points to. Fed from the tip, it carries nothing back. Weathering costs it what it costs any copper, and it is still a lightning rod.
 
+**Fuse and ground.** Lightning striking a rod joined to a copper line sends a surge through all of it, diodes or not, and the line decides where it goes:
+
+- **Grounded**, with still water in the line or mud touching it: into the earth, harming nothing.
+- **Fused**, with an iron chain in the line: iron is the weak point, so every chain in the line blows, and the line stays open until you hang a new one.
+- **Neither**: it arcs. Anything standing on the line near the rod is shocked, and carpet laid over the copper may catch fire.
+
+A rod on the roof wants a line down to mud or water, as a real lightning conductor wants its earth.
+
 ## Live Copper
 
 A copper line carrying a signal is live, and it does more than light a lamp.
