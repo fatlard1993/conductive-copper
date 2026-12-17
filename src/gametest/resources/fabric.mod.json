@@ -32,7 +32,8 @@
 			"justfatlard.conductive_copper.gametest.CoilRoles",
 			"justfatlard.conductive_copper.gametest.MiniatureDevices",
 			"justfatlard.conductive_copper.gametest.MiniatureKeeps",
-			"justfatlard.conductive_copper.gametest.SulfurStatic"
+			"justfatlard.conductive_copper.gametest.SulfurStatic",
+			"justfatlard.conductive_copper.gametest.CinnabarThermostat"
 		]
 	},
 	"depends": {

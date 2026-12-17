@@ -109,6 +109,8 @@ Join a charged capacitor's plates, with copper or with lines that meet, and it e
 
 **Thermocouple.** Lay a run of iron with copper touching it at both ends: two junctions. Where one junction is warmer than the other, the copper there carries the difference as a signal, up to 15; the copper at the colder end carries nothing. Iron is a poor conductor of heat, so a few blocks of it keep the ends apart. Put black concrete in the sun beside one end and leave the other in shade, and you have a daylight sensor that works by temperature: 7 at noon, less in the morning and evening, nothing at night or in the rain. Magma at one end and blue ice at the other gives a strong, steady one. Copper on iron with no second junction gives nothing, and a coil's ring is never a junction, so a coil never feeds itself from the heat of its own iron.
 
+**Thermostat.** Mercury swells with heat, and cinnabar is mercury ore. A cinnabar block touching copper or iron that reads Hot switches on, giving the copper touching it full strength, and switches off when the metal cools. The setting is where you put it: further along the metal from the fire, the fire has to be hotter for the metal there to read Hot. Block Tip shows "Thermostat, on" or "Thermostat, off".
+
 ## Miniatures
 
 With Minicraft installed, a miniature carries a signal through whatever copper is built inside it. Its pins are the conductor cells on each face, and a signal crosses from one face's pins to another's along the cheapest path of touching conductor cells. Each cell costs its block's resistance shrunk to its size, so a part is exactly what it is made of.

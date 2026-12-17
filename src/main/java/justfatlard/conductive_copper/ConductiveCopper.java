@@ -410,7 +410,7 @@ public class ConductiveCopper implements ModInitializer {
      * block above it instead and answers 0 here, as it should.
      */
     public static int ownSignal(Level world, BlockPos pos, BlockState state) {
-        int pulse = Math.max(Math.max(Pulses.at(world, pos), Thermocouples.at(world, pos, state)), Math.max(Math.max(Capacitors.at(world, pos), Cells.at(world, pos)), RubbedSulfur.at(world, pos)));
+        int pulse = Math.max(Math.max(Pulses.at(world, pos), Thermocouples.at(world, pos, state)), Math.max(Math.max(Capacitors.at(world, pos), Cells.at(world, pos)), Math.max(RubbedSulfur.at(world, pos), Thermostats.at(world, pos))));
         if (!carriesSource(state)) return pulse;
         return Math.max(pulse, state.getDirectSignal(world, pos, Direction.UP));
     }
@@ -498,6 +498,7 @@ public class ConductiveCopper implements ModInitializer {
             Cells.loaded(level, chunk);
             Coils.loaded(level, chunk);
             Quartz.loaded(level, chunk);
+            Thermostats.loaded(level, chunk);
         });
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_LEVEL_TICK.register(level -> {
             Pulses.tick(level);
@@ -514,6 +515,7 @@ public class ConductiveCopper implements ModInitializer {
             Storms.tick(level);
             StaticCharge.tick(level);
             RubbedSulfur.tick(level);
+            Thermostats.tick(level);
         });
         RubbedSulfur.register();
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register(
