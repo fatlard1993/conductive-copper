@@ -4,7 +4,7 @@
 
 Redstone dust cannot climb. Copper can: copper blocks carry a signal, up a wall as easily as along the floor, and pay for their oxidation in signal strength.
 
-The copper that carries: full blocks, cut, chiseled, grates, cut copper stairs and slabs, bulbs, bars and chains. Doors and trapdoors do not, and a lightning rod carries only one way, as a diode (see Built Components). Waxing does not insulate, it only stops the copper weathering. Gold carries a signal too, and since it never oxidizes it never loses any: the lossless wire.
+The copper that carries: full blocks, cut, chiseled, grates, cut copper stairs and slabs, bulbs, bars and chains. Doors and trapdoors do not, and a lightning rod carries only one way, as a diode (see Built components). Waxing does not insulate, it only stops the copper weathering. Gold carries a signal too, and since it never oxidizes it never loses any: the lossless wire.
 
 Iron carries one as well, but it is a poor conductor and costs as much as fully oxidized copper: iron bars, iron chains and plain rails, good for a short link and no further. Powered, detector and activator rails stay redstone components, reading the line rather than carrying it.
 
@@ -14,7 +14,7 @@ Water carries a signal too, as well as what is dissolved in it lets it. Fresh wa
 
 A block a lever, button or repeater powers passes that on to copper beside it, as it would to dust, and a signal takes the route through copper and gold that costs it least. A copper bulb toggles when a signal arrives, and shows itself powered while it has one.
 
-## Learning It
+## Learning it
 
 Copper carrying redstone sideways is a curiosity: dust already does that, and cheaper. Copper carrying it **upward** is the point, because dust cannot climb at all and the vanilla answer is a staircase of repeaters taking up a room.
 
@@ -24,9 +24,9 @@ Five oxidized blocks eat exactly the fifteen a lever makes, so the signal arrive
 
 The mast stays up afterwards. It works now.
 
-## Resistance Values
+## Resistance values
 
-| Oxidation Level | Resistance per Block |
+| Oxidation level | Resistance per block |
 |-----------------|---------------------|
 | Unoxidized | 0 (lossless) |
 | Exposed | 1 |
@@ -54,7 +54,7 @@ Starting with a lever (power level 15):
 - **5 weathered copper blocks** → Signal strength 5 (15 - 5×2)
 - **5 oxidized copper blocks** → Signal strength 0 (15 - 5×3 = 0)
 
-Mix different oxidation levels to control signal decay. The mod automatically finds the lowest-resistance path through your network, and copper, gold, iron and water join freely.
+Mix oxidation levels to set how far a signal reaches. Copper, gold, iron and water join freely in one line.
 
 Slabs and stairs conduct only through the faces their copper touches. A bottom slab carries a signal down and sideways but not up into the block above it, and a bottom slab beside a top slab does not connect at all; stairs join each other only where their copper meets.
 
@@ -62,9 +62,9 @@ With [mixed-slabs](https://github.com/fatlard1993/mixed-slabs) installed, a cut 
 
 With [block-tip](https://github.com/fatlard1993/block-tip) installed, looking at any conductor shows the strength it is carrying right now, first, then what it costs a signal crossing it.
 
-## Built Components
+## Built components
 
-There are no component blocks to craft. A component is something you build out of blocks that follow the rules above; with Minicraft, a miniature built the same way is one too, and some come crafted ready-made (see Miniatures).
+There are no component blocks to craft. A component is something you build out of blocks that follow the rules above; with [Minicraft](https://github.com/fatlard1993/minicraft), a miniature built the same way is one too, and some come crafted ready-made (see Miniatures).
 
 **Diode.** A lightning rod laid in a copper run touches the line only at its two ends, and passes a signal one way only: in at the end it stands on, out at the end it points to. Fed from the tip, it carries nothing back. Weathering costs it what it costs any copper, and it is still a lightning rod.
 
@@ -156,7 +156,7 @@ With Minicraft installed, a miniature carries a signal through whatever copper i
 
 The copper on either side has to meet the pins: a pin touches a conductor beside that face. A miniature of wool alone carries nothing, and a chip's cells are only its look, so a chip carries nothing either. A miniature that gives power of its own, its handle switched on or a lever on it, powers the copper touching it as any redstone source does. Heat crosses a core of copper or iron as one more block of its slowest metal; a core with gold, coal or anything else in it carries none. Block Tip names a part as you look at it: "One way, west to east" for a diode, "Resistance 3" for a resistor, "Lossless" for a copper wire, or how many separate lines a cable carries.
 
-## Live Copper
+## Live copper
 
 A copper line carrying a signal is live, and it does more than light a lamp.
 
@@ -212,7 +212,7 @@ A toolsmith or armorer raises a mast from 15 standing with their village, early 
 
 ### Installing
 
-Server-side, with Pandorical on each client for the gold and iron slabs and carbonized bamboo. Singleplayer works too.
+Server-side, with [Fabric API](https://modrinth.com/mod/fabric-api) and [Pandorical](https://github.com/fatlard1993/pandorical) beside it. Each client needs Pandorical, for the gold and iron slabs and carbonized bamboo, but not this mod. Singleplayer works too.
 
 ### Development
 
