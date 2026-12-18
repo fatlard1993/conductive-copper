@@ -1,6 +1,6 @@
 # Conductive Copper
 
-<a href="https://fatlard1993.github.io/ender-index/mod/github/fatlard1993/conductive-copper"><img src="https://fatlard1993.github.io/ender-index/badge.svg" alt="Listed on ender index" height="20"></a>
+<a href="https://fatlard1993.github.io/ender-index/mod/github/fatlard1993/conductive-copper"><img src="https://fatlard1993.github.io/ender-index/badge.svg" alt="Get it on ender index"></a>
 
 Redstone dust cannot climb. Copper can: copper blocks carry a signal, up a wall as easily as along the floor, and pay for their oxidation in signal strength.
 
