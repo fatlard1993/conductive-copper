@@ -1,5 +1,7 @@
 # Conductive Copper
 
+<a href="https://fatlard1993.github.io/ender-index/mod/github/fatlard1993/conductive-copper"><img src="https://fatlard1993.github.io/ender-index/badge.svg" alt="Listed on ender index" height="20"></a>
+
 Redstone dust cannot climb. Copper can: copper blocks carry a signal, up a wall as easily as along the floor, and pay for their oxidation in signal strength.
 
 The copper that carries: full blocks, cut, chiseled, grates, cut copper stairs and slabs, bulbs, bars and chains. Doors and trapdoors do not, and a lightning rod carries only one way, as a diode (see Built Components). Waxing does not insulate, it only stops the copper weathering. Gold carries a signal too, and since it never oxidizes it never loses any: the lossless wire.
