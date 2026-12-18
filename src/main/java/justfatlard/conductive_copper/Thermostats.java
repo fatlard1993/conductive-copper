@@ -17,6 +17,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.function.Function;
 
 /**
  * Cinnabar is mercury ore, and mercury swells with heat: a cinnabar block touching metal that
@@ -46,9 +47,13 @@ public final class Thermostats {
 	}
 
 	private static boolean touchesMetal(Level level, BlockPos pos) {
+		return touchesMetal(pos, next -> ConductiveCopper.loaded(level, next) ? level.getBlockState(next) : null);
+	}
+
+	private static boolean touchesMetal(BlockPos pos, Function<BlockPos, BlockState> read) {
 		for (Direction dir : Direction.values()) {
-			BlockPos next = pos.relative(dir);
-			if (ConductiveCopper.loaded(level, next) && Heat.carries(level.getBlockState(next))) return true;
+			BlockState next = read.apply(pos.relative(dir));
+			if (next != null && Heat.carries(next)) return true;
 		}
 		return false;
 	}
@@ -77,8 +82,8 @@ public final class Thermostats {
 			for (int x = 0; x < 16; x++) for (int y = 0; y < 16; y++) for (int z = 0; z < 16; z++) {
 				if (!isThermostat(section.getBlockState(x, y, z))) continue;
 				BlockPos pos = new BlockPos(chunk.getPos().getMinBlockX() + x, baseY + y, chunk.getPos().getMinBlockZ() + z);
-				// One at a chunk's edge waits for the chunk beside it before it is judged.
-				if (touchesMetal(level, pos) || !ConductiveCopper.loadedAround(level, pos)) known(level).putIfAbsent(pos, false);
+				// One at a chunk's edge waits for the tick to judge it.
+				if (ConductiveCopper.atChunkEdge(pos) || touchesMetal(pos, chunk::getBlockState)) known(level).putIfAbsent(pos, false);
 			}
 		}
 	}

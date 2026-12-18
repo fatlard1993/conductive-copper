@@ -476,6 +476,15 @@ public class ConductiveCopper implements ModInitializer {
         return world.hasChunksAt(pos.getX() - 1, pos.getZ() - 1, pos.getX() + 1, pos.getZ() + 1);
     }
 
+    /**
+     * Whether a block beside this one lies in another chunk. A chunk load reads only from its own
+     * chunk: reading the next one can load it, whose load reads the next, until the watchdog fires.
+     */
+    public static boolean atChunkEdge(BlockPos pos) {
+        int x = pos.getX() & 15, z = pos.getZ() & 15;
+        return x == 0 || x == 15 || z == 0 || z == 15;
+    }
+
     public static boolean isCopperBulb(Block block) {
         return COPPER_BULBS.contains(block);
     }

@@ -13,6 +13,7 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.function.Function;
 
 /**
  * A quartz pillar set in a copper line is a gate, an analog transistor: the line runs in at one
@@ -57,9 +58,13 @@ public final class QuartzGates {
 	}
 
 	private static boolean wired(Level level, BlockPos pos, BlockState state) {
+		return wired(pos, state, next -> ConductiveCopper.loaded(level, next) ? level.getBlockState(next) : null);
+	}
+
+	private static boolean wired(BlockPos pos, BlockState state, Function<BlockPos, BlockState> read) {
 		for (Direction end : ends(state)) {
-			BlockPos next = pos.relative(end);
-			if (ConductiveCopper.loaded(level, next) && ConductiveCopper.isConductor(level.getBlockState(next))) return true;
+			BlockState next = read.apply(pos.relative(end));
+			if (next != null && ConductiveCopper.isConductor(next)) return true;
 		}
 		return false;
 	}
@@ -90,8 +95,8 @@ public final class QuartzGates {
 				BlockState state = section.getBlockState(x, y, z);
 				if (!isGate(state)) continue;
 				BlockPos pos = new BlockPos(chunk.getPos().getMinBlockX() + x, baseY + y, chunk.getPos().getMinBlockZ() + z);
-				// One at a chunk's edge waits for the chunk beside it before it is judged.
-				if (wired(level, pos, state) || !ConductiveCopper.loadedAround(level, pos)) known(level).putIfAbsent(pos, new Gate());
+				// One at a chunk's edge waits for the tick to judge it.
+				if (ConductiveCopper.atChunkEdge(pos) || wired(pos, state, chunk::getBlockState)) known(level).putIfAbsent(pos, new Gate());
 			}
 		}
 	}
