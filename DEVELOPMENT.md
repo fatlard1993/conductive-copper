@@ -13,3 +13,18 @@ Install server-side alongside its declared dependencies (see `fabric.mod.json`).
 ```
 
 The built jar will be in `build/libs/`.
+
+## Key files
+
+| File | What it is |
+|---|---|
+| `puzzle/CircuitPuzzles` | the circuit puzzles, a game of PvP Dimensions declared as its `pvp-dimensions-game` entrypoint and so loaded only beside it: each level built, checked once a second, what the player may break, the lineworker's talk and hints |
+| `puzzle/Puzzles`, `puzzle/Room` | the levels, each with its task, hints, kit, answer, near miss and check; the room they are built in, swept bare between levels |
+
+## Testing
+
+Each circuit puzzle's last hint is its answer, and the level carries that answer as blocks. `PuzzleHintsTest` checks every level has three hints and an answer; the `PuzzlesWire` gametest builds each level, checks it is not solved as built nor by its near miss, then builds its answer and checks it holds; `CircuitPlay` starts the game through `/pvp play` and solves the first level. They need PvP Dimensions built (`mc-build pvp-dimensions`), which the build compiles against, and play the Player Detector level when `../player-detector` is built.
+
+```
+xvfb-run -a -s "-screen 0 2048x1152x24" ./gradlew runClientGameTest -Ptest.level=full
+```

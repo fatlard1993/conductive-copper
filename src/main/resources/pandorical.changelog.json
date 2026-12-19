@@ -4,6 +4,9 @@
 		"Copper blocks carry redstone, up walls where dust cannot climb. Fresh copper loses nothing, each stage of weathering eats more of the signal, gold never loses any, and iron and water carry it a short way."
 	],
 	"versions": {
+		"1.2.0": [
+			"Circuit puzzles, with PvP Dimensions: eight rooms, each with a lamp, door or bell to wire using only the copper, gold and tools handed out, from a first wire to a door up on a ledge, and a lineworker with hints. A ninth is built round a Player Detector where one is installed. /pvp play conductive_copper:circuit_puzzles."
+		],
 		"1.1.18": [
 			"Iron bars, iron chains and plain rails carry a signal, losing three strength a block, and copper bars and chains carry one as copper does.",
 			"Still water carries a signal three blocks, losing four strength a block, and copper holding water conducts through it on every side.",

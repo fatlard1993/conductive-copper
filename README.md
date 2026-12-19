@@ -15,6 +15,10 @@ Redstone dust cannot climb. Copper can: copper blocks carry a signal, up a wall 
 - **Heat**: copper and iron carry heat as well as signal, and cold too.
 - With [village-quests](https://github.com/fatlard1993/village-quests) installed, a toolsmith or armorer who trusts you now and then raises a mast in front of you.
 
+## Circuit puzzles
+
+With [PvP Dimensions](https://github.com/fatlard1993/pvp-dimensions) installed, `/pvp play conductive_copper:circuit_puzzles` opens a room with a lamp, a door or a bell in it and only a few blocks of copper to wire it with, and a lineworker with hints. Eight levels, from a first wire to a door up on a ledge.
+
 ## Learn more
 
 - [What carries a signal](docs/conductors.md): every conductor and what it costs a signal, worked examples, slabs and stairs, mixed slabs, Block Tip, and how long a line can run.
@@ -23,6 +27,7 @@ Redstone dust cannot climb. Copper can: copper blocks carry a signal, up a wall 
 - [Miniatures](docs/miniatures.md): circuits built inside a [Minicraft](https://github.com/fatlard1993/minicraft) miniature, and the prebuilt parts and their recipes.
 - [Live copper](docs/live-copper.md): shocks, frogs, bees, lightning, bubble columns and static.
 - [Heat](docs/heat.md): what warms and chills metal, and what warm, hot and cold metal do.
+- [Circuit puzzles](docs/circuit-puzzles.md): the levels, what each teaches, and the lineworker's hints.
 
 ## For server owners
 
@@ -32,7 +37,7 @@ A toolsmith or armorer raises a mast from 15 standing with their village, early 
 
 ### Installing
 
-Server-side, with [Fabric API](https://modrinth.com/mod/fabric-api) and [Pandorical](https://github.com/fatlard1993/pandorical) beside it. Each client needs Pandorical, for the gold and iron slabs and carbonized bamboo, but not this mod. Singleplayer works too.
+Server-side, with [Fabric API](https://modrinth.com/mod/fabric-api) and [Pandorical](https://github.com/fatlard1993/pandorical) beside it. [PvP Dimensions](https://github.com/fatlard1993/pvp-dimensions), where installed, plays the circuit puzzles. Each client needs Pandorical, for the gold and iron slabs and carbonized bamboo, but not this mod. Singleplayer works too.
 
 ### Development
 

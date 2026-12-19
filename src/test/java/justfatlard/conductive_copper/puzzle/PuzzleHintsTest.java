@@ -1,0 +1,51 @@
+package justfatlard.conductive_copper.puzzle;
+
+import java.util.HashSet;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** Every level says what it wants, gives three hints ending in the answer, and has that answer for the tests to build. */
+class PuzzleHintsTest {
+
+	@Test
+	void everyLevelHasThreeHintsAndAnAnswer() {
+		assertEquals(8, Puzzles.ALL.stream().filter(puzzle -> puzzle.needs() == null).count(), "eight levels need nothing but this mod");
+		Set<String> names = new HashSet<>();
+		for (Puzzles.Puzzle puzzle : Puzzles.ALL) {
+			assertTrue(names.add(puzzle.name()), "two levels called " + puzzle.name());
+			assertFalse(puzzle.task().isBlank(), puzzle.name() + " says nothing of what it wants");
+			assertEquals(3, puzzle.hints().size(), puzzle.name() + ": the idea, a nudge, then the answer");
+			for (String hint : puzzle.hints()) assertFalse(hint.isBlank(), puzzle.name() + " has a blank hint");
+			assertNotNull(puzzle.answer(), puzzle.name() + " has no answer for the tests to build");
+			assertTrue(puzzle.hold() >= 1, puzzle.name() + " counts as solved without being looked at");
+		}
+	}
+
+	@Test
+	void optionalLevelsComeLast() {
+		boolean optional = false;
+		for (Puzzles.Puzzle puzzle : Puzzles.ALL) {
+			if (puzzle.needs() != null) optional = true;
+			else assertFalse(optional, puzzle.name() + " comes after a level some servers leave out, so its number would change");
+		}
+	}
+
+	@Test
+	void writtenWithoutDashesOrCurlyQuotes() {
+		for (Puzzles.Puzzle puzzle : Puzzles.ALL) {
+			for (String line : puzzle.hints()) plain(puzzle.name(), line);
+			plain(puzzle.name(), puzzle.task());
+			plain(puzzle.name(), puzzle.name());
+		}
+	}
+
+	private static void plain(String level, String text) {
+		assertFalse(text.contains(" - ") || text.contains("\u2014") || text.contains("\u2013"), level + ": " + text);
+		assertFalse(text.contains("\u2018") || text.contains("\u2019") || text.contains("\u201C") || text.contains("\u201D"), level + ": " + text);
+	}
+}

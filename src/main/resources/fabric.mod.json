@@ -18,6 +18,9 @@
 	"entrypoints": {
 		"main": [
 			"justfatlard.conductive_copper.ConductiveCopper"
+		],
+		"pvp-dimensions-game": [
+			"justfatlard.conductive_copper.puzzle.CircuitPuzzles"
 		]
 	},
 	"mixins": [
@@ -34,7 +37,9 @@
 		"village-quests-justfatlard": "*",
 		"block-tip": "*",
 		"mixed-slabs-justfatlard": "*",
-		"minicraft-justfatlard": "*"
+		"minicraft-justfatlard": "*",
+		"pvp-dimensions-justfatlard": "*",
+		"player-detector-justfatlard": "*"
 	},
 	"custom": {
 		"modmenu": {

@@ -66,6 +66,41 @@ dependencies {
 	}
 }
 
+// Optional: PvP Dimensions, compile-only and never bundled. Circuit puzzles are a game of it,
+// declared as its pvp-dimensions-game entrypoint, so they load only where it is installed. The
+// tests play them through it. By the version it declares, as the others are.
+dependencies {
+	def pvpDimensionsProperties = file("../pvp-dimensions/gradle.properties")
+	if (pvpDimensionsProperties.exists()) {
+		def version = new Properties().with { pvpDimensionsProperties.withInputStream { load(it) }; getProperty("mod_version").trim() }
+		def pvpDimensionsJar = file("../pvp-dimensions/build/libs/pvp-dimensions-justfatlard-${version}.jar")
+		if (!pvpDimensionsJar.exists()) {
+			throw new GradleException("${pvpDimensionsJar.name} is not built. Run `mc-build pvp-dimensions` first:" +
+				" the circuit puzzles compile against its game API.")
+		}
+		compileOnly files(pvpDimensionsJar)
+		gametestCompileOnly files(pvpDimensionsJar)
+		gametestRuntimeOnly files(pvpDimensionsJar)
+	}
+	// The last circuit puzzle is built round a player detector, and left out without one; the tests
+	// load it so that level is played too. Nothing names it but by id.
+	def playerDetectorProperties = file("../player-detector/gradle.properties")
+	if (playerDetectorProperties.exists()) {
+		def version = new Properties().with { playerDetectorProperties.withInputStream { load(it) }; getProperty("mod_version").trim() }
+		def playerDetectorJar = file("../player-detector/build/libs/player-detector-justfatlard-${version}.jar")
+		if (playerDetectorJar.exists()) gametestRuntimeOnly files(playerDetectorJar)
+	}
+	testImplementation "org.junit.jupiter:junit-jupiter:5.12.2"
+	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+test {
+	useJUnitPlatform()
+	// The game writes its log beside whatever directory it starts in; keep that out of the repo.
+	workingDir = layout.buildDirectory.dir("test-run").get().asFile
+	doFirst { workingDir.mkdirs() }
+}
+
 dependencies {
 	// Optional: block-tip integration, compile-only and never bundled. Resolved by the version
 	// block-tip declares rather than a version written down here, because Gradle never clears
