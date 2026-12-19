@@ -11,6 +11,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.Function;
@@ -135,14 +136,22 @@ public final class QuartzGates {
 		Map<BlockPos, Gate> known = KNOWN.get(level);
 		if (known == null || known.isEmpty() || level.getGameTime() % STEP != 0) return;
 		Map<BlockPos, int[]> next = new HashMap<>();
-		known.entrySet().removeIf(entry -> {
-			BlockPos pos = entry.getKey();
+		// A read here can finish a chunk's load, whose gates join the map: walk a copy.
+		for (BlockPos pos : List.copyOf(known.keySet())) {
+			Gate gate = known.get(pos);
+			if (gate == null) continue;
 			// Gone with its chunk; the chunk's load finds it again.
-			if (!ConductiveCopper.loaded(level, pos)) return true;
+			if (!ConductiveCopper.loaded(level, pos)) {
+				known.remove(pos);
+				continue;
+			}
 			BlockState state = level.getBlockState(pos);
 			boolean judged = ConductiveCopper.loadedAround(level, pos);
-			if (!isGate(state) || (judged && !wired(level, pos, state))) return true;
-			if (!judged) return false;
+			if (!isGate(state) || (judged && !wired(level, pos, state))) {
+				known.remove(pos);
+				continue;
+			}
+			if (!judged) continue;
 			Direction[] ends = ends(state);
 			READING.set(pos);
 			try {
@@ -151,13 +160,12 @@ public final class QuartzGates {
 					if (side.getAxis() != ends[0].getAxis()) control = Math.max(control, read(level, pos, side));
 				}
 				int negative = read(level, pos, ends[0]), positive = read(level, pos, ends[1]);
-				entry.getValue().control = control;
+				gate.control = control;
 				next.put(pos, new int[] {positive * control / 15, negative * control / 15});
 			} finally {
 				READING.remove();
 			}
-			return false;
-		});
+		}
 		// Applied after every gate has read, so the order they are stepped in changes nothing.
 		for (Map.Entry<BlockPos, int[]> entry : next.entrySet()) {
 			Gate gate = known.get(entry.getKey());

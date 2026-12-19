@@ -14,6 +14,7 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -114,24 +115,29 @@ public final class Thermostats {
 		Map<BlockPos, Boolean> known = KNOWN.get(level);
 		if (known == null || known.isEmpty() || level.getGameTime() % CHECK != 0) return;
 		Set<BlockPos> flipped = new HashSet<>();
-		known.entrySet().removeIf(entry -> {
-			BlockPos pos = entry.getKey();
+		// A read here can finish a chunk's load, whose cinnabar joins the map: walk a copy.
+		for (BlockPos pos : List.copyOf(known.keySet())) {
+			Boolean was = known.get(pos);
+			if (was == null) continue;
 			// Gone with its chunk; the chunk's load finds it again.
-			if (!ConductiveCopper.loaded(level, pos)) return true;
+			if (!ConductiveCopper.loaded(level, pos)) {
+				known.remove(pos);
+				continue;
+			}
 			boolean judged = ConductiveCopper.loadedAround(level, pos);
 			if (!isThermostat(level.getBlockState(pos)) || (judged && !touchesMetal(level, pos))) {
-				if (entry.getValue()) flipped.add(pos);
-				return true;
+				if (was) flipped.add(pos);
+				known.remove(pos);
+				continue;
 			}
-			if (!judged) return false;
+			if (!judged) continue;
 			boolean hot = false;
 			for (Direction dir : Direction.values()) hot |= Heat.at(level, pos.relative(dir)) >= Heat.HOT;
-			if (hot != entry.getValue()) {
-				entry.setValue(hot);
+			if (hot != was) {
+				known.put(pos, hot);
 				flipped.add(pos);
 			}
-			return false;
-		});
+		}
 		for (BlockPos pos : flipped) {
 			if (on(level, pos)) {
 				level.sendParticles(ParticleTypes.ELECTRIC_SPARK, pos.getX() + 0.5, pos.getY() + 1.05, pos.getZ() + 0.5, 4, 0.3, 0.05, 0.3, 0.05);

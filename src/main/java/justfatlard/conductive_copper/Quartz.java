@@ -103,13 +103,12 @@ public final class Quartz {
 		Set<BlockPos> known = CLOCKS.get(level);
 		if (known == null || known.isEmpty()) return;
 		List<BlockPos> ringing = new ArrayList<>();
-		known.removeIf(pos -> {
+		// A read here can finish a chunk's load, whose clocks join the set: walk a copy.
+		for (BlockPos pos : List.copyOf(known)) {
 			// Gone with its chunk; the chunk's load finds it again.
-			if (!ConductiveCopper.loaded(level, pos)) return true;
-			if (!isClock(level.getBlockState(pos))) return true;
-			ringing.add(pos);
-			return false;
-		});
+			if (!ConductiveCopper.loaded(level, pos) || !isClock(level.getBlockState(pos))) known.remove(pos);
+			else ringing.add(pos);
+		}
 		for (BlockPos pos : ringing) {
 			int power = level.getBestNeighborSignal(pos);
 			if (power <= 0) continue;
