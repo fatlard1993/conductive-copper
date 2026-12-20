@@ -17,6 +17,8 @@ import net.minecraft.server.MinecraftServer;
  */
 public final class PuzzlesWire implements FabricClientGameTest {
 	private static final int SETTLE = 20;
+	/** How long an answer may take to come true before it is held. */
+	private static final int ANSWER_SECONDS = 3;
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -49,6 +51,8 @@ public final class PuzzlesWire implements FabricClientGameTest {
 					puzzle.answer().build(room, session.player());
 					return null;
 				});
+				// A kick or a stepped-up pulse comes a moment after the answer, once a button lets go or a coil sees the change.
+				for (int wait = 0; wait < ANSWER_SECONDS && !ask(session, server -> puzzle.solved().holds(room)); wait++) session.waitTicks(SETTLE);
 				for (int second = 0; second < puzzle.hold(); second++) {
 					session.waitTicks(SETTLE);
 					int at = second + 1;
@@ -56,7 +60,7 @@ public final class PuzzlesWire implements FabricClientGameTest {
 				}
 				said(puzzle.name() + " solved by its answer");
 			}
-			check(played >= 8, "only " + played + " levels were played");
+			check(played >= 10, "only " + played + " levels were played");
 		});
 		System.out.println("[conductive-copper test] PASSED PuzzlesWire");
 	}

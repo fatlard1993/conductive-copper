@@ -20,7 +20,9 @@ You build by hand. Each level hands you exactly the blocks it needs, and an iron
 | 6. Scrape it | light a lamp through an oxidized line | scraping with an axe wins signal back |
 | 7. Over the top | light a lamp behind a glass wall | gold carries and never loses any |
 | 8. The loft door | open a door up on a ledge | all of it at once |
-| 9. Only for you | a door that opens for a person | a [Player Detector](https://github.com/fatlard1993/player-detector)'s plate, only where it's installed |
+| 9. The kick | light a copper bulb past a line no button can reach | a coil kicks back high voltage when its feed lets go, one past 15 for each turn |
+| 10. Step it up | light a bulb up on a ledge as a lever flips on | a transformer steps a change up past redstone's 15 |
+| 11. Only for you | a door that opens for a person | a [Player Detector](https://github.com/fatlard1993/player-detector)'s plate, only where it's installed |
 
 Anything gone wrong is fixed by **Start over**, which sweeps the room and hands the blocks out again.
 

@@ -136,6 +136,11 @@ record Room(ServerLevel level, BlockPos origin) {
 		return state.is(Blocks.REDSTONE_LAMP) && state.getValue(RedstoneLampBlock.LIT);
 	}
 
+	boolean bulbLit(int east, int up, int south) {
+		BlockState state = get(east, up, south);
+		return state.getBlock() instanceof net.minecraft.world.level.block.CopperBulbBlock && state.getValue(net.minecraft.world.level.block.CopperBulbBlock.LIT);
+	}
+
 	boolean open(int east, int up, int south) {
 		BlockState state = get(east, up, south);
 		return state.getBlock() instanceof DoorBlock && state.getValue(DoorBlock.OPEN);
