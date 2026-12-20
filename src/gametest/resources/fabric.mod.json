@@ -36,6 +36,7 @@
 			"justfatlard.conductive_copper.gametest.SulfurStatic",
 			"justfatlard.conductive_copper.gametest.CinnabarThermostat",
 			"justfatlard.conductive_copper.gametest.QuartzGate",
+			"justfatlard.conductive_copper.gametest.Bench",
 			"justfatlard.conductive_copper.puzzle.PuzzlesWire",
 			"justfatlard.conductive_copper.puzzle.CircuitPlay"
 		]
