@@ -54,6 +54,24 @@ public class ConductiveCopper implements ModInitializer {
         }
     }
 
+    /** The strongest signal redstone knows, and the most any block outside the metal is ever handed. */
+    public static final int REDSTONE_MAX = 15;
+
+    /**
+     * The strongest signal metal carries, past anything redstone makes: only a coil's induced spike
+     * reaches it, up to {@link Coils#ceiling} for its turns ({@link Overdrive}). It never leaves
+     * the metal: what redstone reads off copper is clamped to {@link #REDSTONE_MAX}.
+     */
+    public static final int METAL_MAX = 31;
+
+    /** The weakest signal that shocks: one past redstone, so a line can lose some and still bite. */
+    public static final int SHOCKS = REDSTONE_MAX + 1;
+
+    /** A strength as Block Tip shows it: out of redstone's 15, or past it, out of the metal's 31. */
+    public static String shown(int strength) {
+        return strength <= REDSTONE_MAX ? strength + "/" + REDSTONE_MAX : strength + "/" + METAL_MAX + " high voltage";
+    }
+
     /**
      * What iron costs a block: five of it eat a lever's whole signal. The powered, detector and
      * activator rails are left out: they are redstone components in their own right, and a rail
@@ -573,7 +591,8 @@ public class ConductiveCopper implements ModInitializer {
             return cached[fromDirection.ordinal()];
         }
 
-        int signal = walk(world, copperPos, fromDirection);
+        // Redstone sees 15 at most, so its walk stops on finding 15 even while a spike is live.
+        int signal = Math.min(REDSTONE_MAX, walk(world, copperPos, fromDirection, REDSTONE_MAX));
         storeInCache(cache, copperPos, fromDirection, signal);
         return signal;
     }
@@ -591,14 +610,21 @@ public class ConductiveCopper implements ModInitializer {
 
         try {
             IS_CHECKING_COPPER_POWER.set(true);
-            return walk(world, pos, null);
+            return walk(world, pos, null, METAL_MAX);
         } finally {
             IS_CHECKING_COPPER_POWER.set(false);
         }
     }
 
-    /** @param fromDirection the querying neighbour's side, skipped at the start block; null skips nothing */
-    private static int walk(Level world, BlockPos copperPos, Direction fromDirection) {
+    /**
+     * @param fromDirection the querying neighbour's side, skipped at the start block; null skips nothing
+     * @param enough the strongest signal worth looking for: the walk stops on finding it
+     */
+    private static int walk(Level world, BlockPos copperPos, Direction fromDirection, int enough) {
+        // The strongest any source can be right now, past which a path's cost leaves it nothing.
+        // Apart from enough: redstone stops at 15, but a spike of 31 twenty blocks off still reaches it with 11.
+        int strongest = Overdrive.ceiling(world);
+        int ceiling = Math.min(enough, strongest);
         Map<BlockPos, Integer> minResistance = new HashMap<>();
         Map<BlockPos, Integer> tracedWires = new HashMap<>();
         PriorityQueue<CopperNode> toVisit = new PriorityQueue<>();
@@ -623,8 +649,8 @@ public class ConductiveCopper implements ModInitializer {
                 continue;
             }
 
-            // Dead path: no source produces > 15, so this path can't yield positive signal
-            if (currentResistance > 15) {
+            // Dead path: no source is stronger than this, so this path can't yield positive signal
+            if (currentResistance > strongest) {
                 continue;
             }
 
@@ -633,7 +659,7 @@ public class ConductiveCopper implements ModInitializer {
             int own = ownSignal(world, current, currentState);
             if (own > 0) {
                 maxSignal = Math.max(maxSignal, Math.max(0, own - currentResistance));
-                if (maxSignal >= 15) return maxSignal;
+                if (maxSignal >= ceiling) return maxSignal;
             }
 
             for (Direction dir : Direction.values()) {
@@ -670,7 +696,7 @@ public class ConductiveCopper implements ModInitializer {
                         // A capacitor's charge or a coil's current, built inside it.
                         given = Math.max(given, justfatlard.conductive_copper.integration.Miniatures.sourceAt(world, neighborPos, dir.getOpposite()));
                         maxSignal = Math.max(maxSignal, Math.max(0, given - currentResistance));
-                        if (maxSignal >= 15) return maxSignal;
+                        if (maxSignal >= ceiling) return maxSignal;
                     }
                     continue;
                 }
@@ -679,7 +705,7 @@ public class ConductiveCopper implements ModInitializer {
                 if (coil != null) {
                     // A ring is a wall: read as a source of the coil's current, never walked into.
                     if (!Coils.reading(coil)) maxSignal = Math.max(maxSignal, Math.max(0, coil.level() - currentResistance));
-                    if (maxSignal >= 15) return maxSignal;
+                    if (maxSignal >= ceiling) return maxSignal;
                     continue;
                 }
 
@@ -735,7 +761,7 @@ public class ConductiveCopper implements ModInitializer {
                         int effectivePower = Math.max(0, power - currentResistance);
                         maxSignal = Math.max(maxSignal, effectivePower);
 
-                        if (maxSignal >= 15) {
+                        if (maxSignal >= ceiling) {
                             return maxSignal;
                         }
                     }

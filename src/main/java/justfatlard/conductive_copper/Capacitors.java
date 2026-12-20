@@ -32,7 +32,8 @@ import java.util.WeakHashMap;
  * so bigger plates hold more. Air holds nothing: two copper lines a block apart are a common
  * compact layout, and they must not start remembering their signal.
  *
- * <p>The charge, 0 to 15, climbs toward the signal feeding either plate, fast at first and then
+ * <p>The charge, 0 to 15 and never past it, so high voltage stays a spike and no capacitor holds
+ * a line where it shocks, climbs toward the signal feeding either plate, fast at first and then
  * slower, the more slowly the more the capacitor holds and the more its plates have weathered.
  * Both plates give the charge to their lines as a source, so when the feed goes the lines stay
  * live while it lasts. It leaks slowly, four times as fast in rain or with water touching it, and
@@ -91,7 +92,7 @@ public final class Capacitors {
 		}
 
 		public int level() {
-			return Math.min(15, (int) charge);
+			return Math.min(ConductiveCopper.REDSTONE_MAX, (int) charge);
 		}
 
 		public int capacity() {
@@ -195,7 +196,7 @@ public final class Capacitors {
 			int feed;
 			READING_FEED.set(cap);
 			try {
-				feed = Math.max(ConductiveCopper.signalAt(level, cap.plateA.get(0)), ConductiveCopper.signalAt(level, cap.plateB.get(0)));
+				feed = Math.min(ConductiveCopper.REDSTONE_MAX, Math.max(ConductiveCopper.signalAt(level, cap.plateA.get(0)), ConductiveCopper.signalAt(level, cap.plateB.get(0))));
 			} finally {
 				READING_FEED.remove();
 			}

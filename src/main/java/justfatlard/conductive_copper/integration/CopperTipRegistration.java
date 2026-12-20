@@ -55,7 +55,7 @@ public final class CopperTipRegistration {
 		BlockTipApi.describe((level, pos, state, player) -> {
 			if (!ConductiveCopper.isConductor(state)) return null;
 
-			return POWER + " " + ConductiveCopper.signalAt(level, pos) + "/15";
+			return POWER + " " + ConductiveCopper.shown(ConductiveCopper.signalAt(level, pos));
 		});
 
 		BlockTipApi.describe((level, pos, state, player) -> {

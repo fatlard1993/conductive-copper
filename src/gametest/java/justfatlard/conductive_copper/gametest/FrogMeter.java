@@ -1,5 +1,6 @@
 package justfatlard.conductive_copper.gametest;
 
+import justfatlard.conductive_copper.ConductiveCopper;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection;
@@ -17,7 +18,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * A frog penned on live copper hops, unhurt; one penned on dead copper sits still; and a frog
- * standing in water on live copper is not shocked, where a pig in the same pen is.
+ * standing wet on copper a coil kicks to sixteen is not shocked, where a pig beside it is, and
+ * neither is shocked by redstone's fifteen.
  *
  * <p>Full level only.
  */
@@ -73,40 +75,69 @@ public final class FrogMeter implements FabricClientGameTest {
 			float max = server.computeOnServer(s -> ((Frog) s.overworld().getEntity(frogs[0])).getMaxHealth());
 			check(health == max, "a frog on live copper was hurt: " + health + " of " + max);
 
-			// Wet: each standing in water over live copper. The pig is shocked; the frog is not.
-			BlockPos frogPond = origin.south(10), pigPond = origin.south(14);
+			// Wet: each standing in a waterlogged copper slab on the ring of one coil. Fed steady,
+			// the coil carries fifteen and shocks nobody; cut, it kicks sixteen through the metal,
+			// and the pig is shocked where the frog is not. Plain water over live copper would bubble
+			// and lift them off the metal.
+			BlockState puddle = Blocks.CUT_COPPER_SLAB.waxed().unaffected().defaultBlockState()
+				.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED, true);
+			BlockPos core = origin.south(12).east(1), feed = core.north(2);
+			BlockPos frogPond = core.west().above(), pigPond = core.east().above();
 			int[] wet = server.computeOnServer(s -> {
 				ServerLevel level = s.overworld();
+				level.setBlockAndUpdate(core, Blocks.IRON_BLOCK.defaultBlockState());
+				for (Direction dir : Direction.Plane.HORIZONTAL) level.setBlockAndUpdate(core.relative(dir), copper);
+				level.setBlockAndUpdate(feed, Blocks.REDSTONE_BLOCK.defaultBlockState());
 				int[] ids = new int[2];
 				BlockPos[] pens = {frogPond, pigPond};
 				for (int i = 0; i < 2; i++) {
 					BlockPos pen = pens[i];
-					level.setBlockAndUpdate(pen, copper);
-					level.setBlockAndUpdate(pen.west(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+					level.setBlockAndUpdate(pen, puddle);
+					// Walled from the slab up, since a pig on a slab steps down off it.
 					for (Direction dir : Direction.Plane.HORIZONTAL) {
-						for (int y = 1; y <= 3; y++) level.setBlockAndUpdate(pen.relative(dir).above(y), Blocks.GLASS.defaultBlockState());
+						for (int y = 0; y <= 2; y++) level.setBlockAndUpdate(pen.relative(dir).above(y), Blocks.GLASS.defaultBlockState());
 					}
-					level.setBlockAndUpdate(pen.above(4), Blocks.GLASS.defaultBlockState());
-					level.setBlockAndUpdate(pen.above(), Blocks.WATER.defaultBlockState());
+					level.setBlockAndUpdate(pen.above(3), Blocks.GLASS.defaultBlockState());
+					// The wall the two pens share is stone: glass between two copper slabs is a
+					// capacitor, which would hold the coil's feed up after the cut and stop its kick.
+					level.setBlockAndUpdate(core.above(), Blocks.STONE.defaultBlockState());
 					net.minecraft.world.entity.Mob mob = i == 0
 						? EntityTypes.FROG.create(level, EntitySpawnReason.COMMAND)
 						: EntityTypes.PIG.create(level, EntitySpawnReason.COMMAND);
-					mob.snapTo(Vec3.atBottomCenterOf(pen.above()));
+					mob.snapTo(Vec3.atCenterOf(pen));
 					level.addFreshEntity(mob);
 					ids[i] = mob.getId();
 				}
 				return ids;
 			});
-			context.waitTicks(60);
-			float[] after = server.computeOnServer(s -> {
-				net.minecraft.world.entity.LivingEntity frog = (net.minecraft.world.entity.LivingEntity) s.overworld().getEntity(wet[0]);
-				net.minecraft.world.entity.LivingEntity pig = (net.minecraft.world.entity.LivingEntity) s.overworld().getEntity(wet[1]);
-				return new float[] {frog.getMaxHealth() - frog.getHealth(), pig.getMaxHealth() - pig.getHealth()};
-			});
-			check(after[1] > 0, "a pig standing in water on live copper was not shocked, so the wet frog proves nothing");
-			check(after[0] == 0, "a frog standing in water on live copper was shocked: lost " + after[0]);
+			context.waitTicks(100);
+			int steady = server.computeOnServer(s -> ConductiveCopper.signalAt(s.overworld(), pigPond));
+			check(steady == ConductiveCopper.REDSTONE_MAX, "the coil under the pens carried " + steady + " fed steady, not " + ConductiveCopper.REDSTONE_MAX);
+			check(lost(server, wet[1]) == 0, "a wet pig on copper carrying redstone's fifteen was shocked: lost " + lost(server, wet[1]));
+			server.runOnServer(s -> s.overworld().setBlockAndUpdate(feed, Blocks.STONE.defaultBlockState()));
+			// What the pig stood in, tick by tick, so a failure says which link broke.
+			StringBuilder seen = new StringBuilder();
+			for (int t = 0; t < 20; t++) {
+				context.waitTick();
+				String now = server.computeOnServer(s -> {
+					ServerLevel level = s.overworld();
+					net.minecraft.world.entity.LivingEntity pig = (net.minecraft.world.entity.LivingEntity) level.getEntity(wet[1]);
+					return " [" + ConductiveCopper.signalAt(level, pigPond) + (justfatlard.conductive_copper.Overdrive.active(level) ? " live" : "")
+						+ (pig.onGround() ? "" : " aloft") + (pig.isInWaterOrRain() ? "" : " dry") + (pig.getOnPos().equals(pigPond) ? "" : " off " + pig.getOnPos()) + "]";
+				});
+				seen.append(now);
+			}
+			check(lost(server, wet[1]) > 0, "a wet pig on copper a coil kicked to sixteen was not shocked, so the wet frog proves nothing; slab, tick by tick:" + seen);
+			check(lost(server, wet[0]) == 0, "a wet frog on copper a coil kicked to sixteen was shocked: lost " + lost(server, wet[0]));
 		}
 		context.waitTicks(10);
+	}
+
+	private static float lost(TestServerContext server, int id) {
+		return server.computeOnServer(s -> {
+			net.minecraft.world.entity.LivingEntity mob = (net.minecraft.world.entity.LivingEntity) s.overworld().getEntity(id);
+			return mob.getMaxHealth() - mob.getHealth();
+		});
 	}
 
 	private static double y(TestServerContext server, int id) {

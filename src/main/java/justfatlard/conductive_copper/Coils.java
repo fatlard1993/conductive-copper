@@ -32,7 +32,7 @@ import java.util.WeakHashMap;
  * ring block from outside, read without its own. Its current is momentary and is not saved: a coil
  * goes with its chunk, and is found again, empty, when the chunk loads.
  *
- * <p>Cut a live coil's feed to nothing and it kicks back: a spark, and a moment of full strength on
+ * <p>Cut a live coil's feed to nothing and it kicks back: a spark, and a moment of its {@link #ceiling} on
  * its lines before its current dies away. Two coils on one column of iron blocks are a transformer:
  * a change in what feeds either one crosses to the other as a pulse, scaled by their turns, while a
  * steady signal does not cross at all. And a live coil warms its own iron, half its current at
@@ -43,6 +43,15 @@ public final class Coils {
 	private Coils() {}
 
 	public static final int MAX_TURNS = 16;
+
+	/**
+	 * The strongest spike a coil of this many turns throws, kicked or stepped up: one past redstone
+	 * for each turn, so a single ring just reaches {@link ConductiveCopper#SHOCKS} and the most
+	 * turns reach {@link ConductiveCopper#METAL_MAX}. More power takes more turns, whatever the ratio.
+	 */
+	public static int ceiling(int turns) {
+		return Math.min(ConductiveCopper.METAL_MAX, ConductiveCopper.REDSTONE_MAX + turns);
+	}
 	/** Ticks per turn for the current to build most of the way. */
 	private static final int RISE_TIME = 20;
 	/** Ticks per turn for it to die most of the way. */
@@ -130,7 +139,7 @@ public final class Coils {
 	/** What Block Tip shows on a coil's ring: "Coil 9/15, 2 turns", its current, or null. */
 	public static String describe(Level level, BlockPos pos) {
 		Coil coil = of(level, pos);
-		return coil == null ? null : "Coil " + coil.level() + "/15, " + coil.turns() + (coil.turns() == 1 ? " turn" : " turns");
+		return coil == null ? null : "Coil " + ConductiveCopper.shown(coil.level()) + ", " + coil.turns() + (coil.turns() == 1 ? " turn" : " turns");
 	}
 
 	/** Whether the coil this ring block belongs to is the one reading its own feed. */
@@ -195,14 +204,20 @@ public final class Coils {
 			if (feed != coil.lastFeed) {
 				// Only a change crosses the shared iron, by the ratio of the turns.
 				int change = Math.abs(feed - coil.lastFeed);
-				for (Coil other : coil.coupled) other.induce(Math.min(15, Math.round((float) change * other.turns / coil.turns)), PULSE_TICKS);
+				for (Coil other : coil.coupled) {
+					int stepped = Math.min(ceiling(other.turns), Math.round((float) change * other.turns / coil.turns));
+					other.induce(stepped, PULSE_TICKS);
+					Overdrive.spiked(level, stepped, PULSE_TICKS);
+				}
 				if (feed == 0 && coil.current >= 1) kick(level, coil);
 				coil.lastFeed = feed;
 			}
-			if (feed > coil.current) {
-				coil.current = Math.min(feed, coil.current + (feed - coil.current) * STEP / (RISE_TIME * coil.turns) + 0.01f);
+			// The current is redstone's: a spike on the feed crosses as a change, never builds up.
+			int steady = Math.min(ConductiveCopper.REDSTONE_MAX, feed);
+			if (steady > coil.current) {
+				coil.current = Math.min(steady, coil.current + (steady - coil.current) * STEP / (RISE_TIME * coil.turns) + 0.01f);
 			} else if (coil.current > 0) {
-				coil.current = Math.max(feed, coil.current - coil.current * STEP / (FALL_TIME * coil.turns) - 0.01f);
+				coil.current = Math.max(steady, coil.current - coil.current * STEP / (FALL_TIME * coil.turns) - 0.01f);
 			}
 		}
 		// Apart, since a coil can be pulsed by one stepped after it.
@@ -219,9 +234,10 @@ public final class Coils {
 		}
 	}
 
-	/** The field collapsing when the feed is cut: a spark across the ring, and full strength a moment. */
+	/** The field collapsing when the feed is cut: a spark across the ring, and a moment of its {@link #ceiling}, as metal alone can carry. */
 	private static void kick(ServerLevel level, Coil coil) {
-		coil.induce(15, KICK_TICKS);
+		coil.induce(ceiling(coil.turns), KICK_TICKS);
+		Overdrive.spiked(level, ceiling(coil.turns), KICK_TICKS);
 		for (BlockPos pos : coil.ring) {
 			level.sendParticles(ParticleTypes.ELECTRIC_SPARK, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 4, 0.3, 0.3, 0.3, 0.05);
 		}

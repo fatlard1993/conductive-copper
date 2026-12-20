@@ -1,5 +1,6 @@
 package justfatlard.conductive_copper.gametest;
 
+import justfatlard.conductive_copper.Coils;
 import justfatlard.conductive_copper.ConductiveCopper;
 import justfatlard.conductive_copper.Heat;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -17,10 +18,12 @@ import net.minecraft.world.level.block.state.BlockState;
  * What a coil does that a capacitor cannot.
  *
  * <ul>
- * <li>Kick: a coil fed 9, its feed cut, gives its far line full strength a moment.
+ * <li>Kick: a coil of one turn fed 9, its feed cut, gives its far line sixteen a moment, past
+ * anything redstone makes, while redstone reading that line sees fifteen.
  * <li>Transformer: two coils on one column of iron, an unringed iron block between them. Feeding
  * the lower one pulses the upper one's line, a steady feed leaves it dark, cutting it pulses again;
- * a lower coil of one turn fed 6 pulses an upper coil of two turns 12.
+ * a lower coil of one turn fed 6 pulses an upper coil of two turns 12, and fed 15 pulses it only
+ * 17, the most two turns hold.
  * <li>Induction: a coil fed 15 keeps its iron at 7, warm and not hot, melting the snow on it; a
  * furnace against it with ore and no fuel stays cold; cut, the iron cools.
  * <li>No signal from nothing: a coil whose only feed is a thermocouple on its own iron, started
@@ -44,11 +47,11 @@ public final class CoilRoles implements FabricClientGameTest {
 			connection.waitForChunksRender();
 			BlockPos spawn = server.computeOnServer(s -> connection.getServerPlayer().blockPosition());
 			BlockPos origin = new BlockPos(spawn.getX() - 10, 200, spawn.getZ() - 10);
-			BlockPos kick = origin, pair = origin.south(5), ratio = origin.south(10), warm = origin.south(15), loop = origin.south(20);
+			BlockPos kick = origin, pair = origin.south(5), ratio = origin.south(10), warm = origin.south(15), loop = origin.south(20), stepUp = origin.south(25), far = origin.south(30);
 
 			server.runOnServer(s -> {
 				ServerLevel level = s.overworld();
-				for (int x = -1; x <= 10; x++) for (int z = -2; z <= 23; z++) for (int y = -4; y <= 5; y++) {
+				for (int x = -1; x <= 12; x++) for (int z = -2; z <= 33; z++) for (int y = -4; y <= 5; y++) {
 					level.setBlockAndUpdate(origin.offset(x, y, z), (y == -1 || y == -4 ? Blocks.STONE : Blocks.AIR).defaultBlockState());
 				}
 				// Kick: redstone block, two oxidized copper, the ring around x 4, copper past it.
@@ -71,6 +74,22 @@ public final class CoilRoles implements FabricClientGameTest {
 				coil(level, ratio.east(4).above(3));
 				for (int i = 0; i <= 2; i++) level.setBlockAndUpdate(ratio.east(i), OXIDIZED);
 				level.setBlockAndUpdate(ratio.east(6).above(2), COPPER);
+
+				// Stepping up past redstone: one turn below fed a full 15, two turns above.
+				coil(level, stepUp.east(4));
+				level.setBlockAndUpdate(stepUp.east(4).above(), IRON);
+				coil(level, stepUp.east(4).above(2));
+				coil(level, stepUp.east(4).above(3));
+				level.setBlockAndUpdate(stepUp.east(2), COPPER);
+				level.setBlockAndUpdate(stepUp.east(6).above(2), COPPER);
+
+				// Far: three turns above step 15 up to 18, then a line costing 16, past redstone's own reach.
+				coil(level, far.east(4));
+				level.setBlockAndUpdate(far.east(4).above(), IRON);
+				for (int y = 2; y <= 4; y++) coil(level, far.east(4).above(y));
+				level.setBlockAndUpdate(far.east(2), COPPER);
+				for (int x = 6; x <= 10; x++) level.setBlockAndUpdate(far.east(x).above(2), OXIDIZED);
+				level.setBlockAndUpdate(far.east(11).above(2), Blocks.COPPER_BLOCK.waxed().exposed().defaultBlockState());
 
 				// Induction: a coil, snow on its iron, a furnace with ore under it.
 				coil(level, warm.east(4));
@@ -97,8 +116,9 @@ public final class CoilRoles implements FabricClientGameTest {
 			int steady = signal(server, kick.east(6));
 			check(steady == 9, "a coil fed 9 gave its far line " + steady);
 			server.runOnServer(s -> s.overworld().setBlockAndUpdate(kick, Blocks.STONE.defaultBlockState()));
-			int spike = peak(context, server, kick.east(6), 10);
-			check(spike == 15, "a coil whose feed was cut kicked its line only to " + spike);
+			int[] spike = peaks(context, server, kick.east(6), Direction.EAST, 10);
+			check(spike[0] == Coils.ceiling(1), "a one-turn coil whose feed was cut kicked its line to " + spike[0] + ", not " + Coils.ceiling(1));
+			check(spike[1] == ConductiveCopper.REDSTONE_MAX, "redstone reading the kicked line saw " + spike[1] + ", not " + ConductiveCopper.REDSTONE_MAX);
 
 			// Transformer.
 			BlockPos upper = pair.east(6).above(2);
@@ -115,6 +135,17 @@ public final class CoilRoles implements FabricClientGameTest {
 			server.runOnServer(s -> s.overworld().setBlockAndUpdate(ratio.west(), Blocks.REDSTONE_BLOCK.defaultBlockState()));
 			int stepped = peak(context, server, ratio.east(6).above(2), 12);
 			check(stepped == 12, "a change of 6 on one turn gave two turns " + stepped + ", not 12");
+
+			// Doubling 15 would be 30, but two turns hold only their own ceiling: more power takes more turns.
+			server.runOnServer(s -> s.overworld().setBlockAndUpdate(stepUp.east(1), Blocks.REDSTONE_BLOCK.defaultBlockState()));
+			int[] overdriven = peaks(context, server, stepUp.east(6).above(2), Direction.EAST, 12);
+			check(overdriven[0] == Coils.ceiling(2), "a change of 15 on one turn gave two turns " + overdriven[0] + ", not " + Coils.ceiling(2));
+			check(overdriven[1] == ConductiveCopper.REDSTONE_MAX, "redstone reading a stepped-up line saw " + overdriven[1]);
+
+			// A spike crosses more line than redstone's 15 could: 18 less 16 still reaches the far end.
+			server.runOnServer(s -> s.overworld().setBlockAndUpdate(far.east(1), Blocks.REDSTONE_BLOCK.defaultBlockState()));
+			int[] reach = peaks(context, server, far.east(11).above(2), Direction.EAST, 12);
+			check(reach[1] > 0, "redstone at the end of a line costing 16 from a spike of " + Coils.ceiling(3) + " read nothing: the walk gave up at 15");
 
 			// Induction.
 			server.runOnServer(s -> s.overworld().setBlockAndUpdate(warm.east(1), Blocks.REDSTONE_BLOCK.defaultBlockState()));
@@ -158,6 +189,17 @@ public final class CoilRoles implements FabricClientGameTest {
 		for (int i = 0; i < ticks; i++) {
 			context.waitTicks(1);
 			peak = Math.max(peak, signal(server, pos));
+		}
+		return peak;
+	}
+
+	/** The highest signal the metal carries here, and the highest redstone reads off it across this face, tick by tick. */
+	private static int[] peaks(ClientGameTestContext context, TestServerContext server, BlockPos pos, Direction face, int ticks) {
+		int[] peak = new int[2];
+		for (int i = 0; i < ticks; i++) {
+			context.waitTicks(1);
+			peak[0] = Math.max(peak[0], signal(server, pos));
+			peak[1] = Math.max(peak[1], server.computeOnServer(s -> ConductiveCopper.getSignalThroughCopper(s.overworld(), pos, face)));
 		}
 		return peak;
 	}

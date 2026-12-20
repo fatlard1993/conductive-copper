@@ -31,7 +31,7 @@ public final class Frogs {
 		if (tick % 2 != 0) return;
 		BlockPos on = frog.getOnPos();
 		if (!ConductiveCopper.isConductor(level.getBlockState(on), Direction.UP)) return;
-		int signal = ConductiveCopper.signalAt(level, on);
+		int signal = Math.min(ConductiveCopper.REDSTONE_MAX, ConductiveCopper.signalAt(level, on));
 		if (signal <= 0) return;
 		int every = SLOWEST - (SLOWEST - FASTEST) * (signal - 1) / 14;
 		if (tick % every >= 2) return;

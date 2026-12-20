@@ -19,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.UUID;
 
 /**
- * What live copper does besides carry a signal: shocks a creature standing in water on it, raises
+ * What live copper does besides carry a signal: leaves a swimmer in water it powers unharmed, raises
  * a bubble column out of the water over it, and carries a pulse put into it from outside, such as
  * a static spark.
  *
@@ -49,8 +49,9 @@ public final class LiveCopper implements FabricClientGameTest {
 			});
 			context.waitTicks(SETTLE);
 
-			// A pig swimming in water beside live copper is hurt; beside dead copper it is not. The
-			// pool's floor is stone, so no bubble column carries the pig off.
+			// A pig swimming in water beside live copper is not hurt: only metal at sixteen shocks,
+			// and water never holds it. The pool's floor is stone, so no bubble column
+			// carries the pig off.
 			BlockPos pool = origin;
 			BlockPos rim = pool.east();
 			UUID pig = server.computeOnServer(s -> {
@@ -78,7 +79,7 @@ public final class LiveCopper implements FabricClientGameTest {
 			});
 			check(swimming, "the pig left the pool, so the shock test proves nothing");
 			float after = server.computeOnServer(s -> ((Pig) s.overworld().getEntity(pig)).getHealth());
-			check(after < before, "a pig in water beside live copper was not shocked: health " + before + " then " + after);
+			check(after == before, "a pig in water beside live copper was shocked: health " + before + " then " + after);
 
 			// Water over live copper bubbles up; cut the power and it is still water again.
 			BlockPos well = origin.south(5);
@@ -136,6 +137,7 @@ public final class LiveCopper implements FabricClientGameTest {
 			check(lit(server, spark.east(3)), "a pulse put into copper did not light the lamp at the end of the line");
 			context.waitTicks(SETTLE * 2);
 			check(!lit(server, spark.east(3)), "the lamp stayed lit after the pulse ended");
+
 		}
 		context.waitTicks(10);
 	}

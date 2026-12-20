@@ -68,7 +68,7 @@ public class Filament extends RotatedPillarBlock {
 	/** Brightens or dims to what reaches it, if it is sealed in glass, without telling its neighbours. */
 	public static void refresh(BlockState state, Level level, BlockPos pos) {
 		if (level.isClientSide()) return;
-		int glow = sealed(level, pos) ? ConductiveCopper.signalAt(level, pos) : 0;
+		int glow = sealed(level, pos) ? Math.min(ConductiveCopper.REDSTONE_MAX, ConductiveCopper.signalAt(level, pos)) : 0;
 		if (glow != state.getValue(GLOW)) level.setBlock(pos, state.setValue(GLOW, glow), Block.UPDATE_CLIENTS);
 	}
 

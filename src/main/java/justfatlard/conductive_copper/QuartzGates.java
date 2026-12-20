@@ -157,7 +157,7 @@ public final class QuartzGates {
 			try {
 				int control = 0;
 				for (Direction side : Direction.values()) {
-					if (side.getAxis() != ends[0].getAxis()) control = Math.max(control, read(level, pos, side));
+					if (side.getAxis() != ends[0].getAxis()) control = Math.max(control, Math.min(ConductiveCopper.REDSTONE_MAX, read(level, pos, side)));
 				}
 				int negative = read(level, pos, ends[0]), positive = read(level, pos, ends[1]);
 				gate.control = control;

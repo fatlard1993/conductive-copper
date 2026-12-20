@@ -32,7 +32,7 @@ import java.util.List;
  * <li>Capacitor: the east line is dead until the charge builds, then live; Block Tip shows the
  * charge; with the feed cut the east line stays live on the charge.
  * <li>Coil: the east line builds up rather than at once, holds a moment when the feed is cut, and
- * kicks to full strength; then dies.
+ * kicks one past redstone, to 16; then dies.
  * <li>Coupled coils: feeding the lower coil pulses the upper coil's line, a steady feed leaves it
  * dark, cutting the feed pulses it again.
  * <li>Galvanic cell: unfed, it gives its line the cell's steady signal; each chain cell it eats
@@ -121,7 +121,7 @@ public final class MiniatureDevices implements FabricClientGameTest {
 			check(signal(server, coil.east(3)) >= 14, "a coil part fed for four seconds carried only " + signal(server, coil.east(3)));
 			server.runOnServer(s -> s.overworld().setBlockAndUpdate(coil, Blocks.STONE.defaultBlockState()));
 			int kick = peak(context, server, coil.east(3), 6);
-			check(kick == 15, "a coil part whose feed was cut kicked its line only to " + kick);
+			check(kick == justfatlard.conductive_copper.Coils.ceiling(1), "a one-turn coil part whose feed was cut kicked its line to " + kick + ", not " + justfatlard.conductive_copper.Coils.ceiling(1));
 			context.waitTicks(80);
 			check(signal(server, coil.east(3)) == 0, "a coil part's line was still live four seconds after its feed was cut");
 

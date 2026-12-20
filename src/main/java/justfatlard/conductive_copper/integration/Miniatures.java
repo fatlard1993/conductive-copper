@@ -3,6 +3,7 @@ package justfatlard.conductive_copper.integration;
 import justfatlard.conductive_copper.Cells;
 import justfatlard.conductive_copper.ConductiveCopper;
 import justfatlard.conductive_copper.NetworkWake;
+import justfatlard.conductive_copper.Overdrive;
 import justfatlard.conductive_copper.QuietNetworks;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
@@ -297,7 +298,7 @@ public final class Miniatures {
 				if (device.kind() == Kind.GATE) {
 					// Each end passes what reaches the other, times the control over fifteen, as a quartz pillar gate does.
 					int a = feed(level, pos, parts, d, device.cores()[0]), b = feed(level, pos, parts, d, device.cores()[1]);
-					int control = feed(level, pos, parts, d, device.cores()[2]);
+					int control = Math.min(ConductiveCopper.REDSTONE_MAX, feed(level, pos, parts, d, device.cores()[2]));
 					state.level = control;
 					state.out[0] = b * control / 15;
 					state.out[1] = a * control / 15;
@@ -311,19 +312,26 @@ public final class Miniatures {
 						for (int o = 0; o < live.length; o++) {
 							Device other = parts.devices().get(o);
 							if (o == d || !other.coil() || other.column() != device.column()) continue;
-							live[o].induce(Math.min(15, Math.round((float) change * other.turns() / device.turns())), PULSE_TICKS);
+							int stepped = Math.min(justfatlard.conductive_copper.Coils.ceiling(other.turns()), Math.round((float) change * other.turns() / device.turns()));
+							live[o].induce(stepped, PULSE_TICKS);
+							Overdrive.spiked(level, stepped, PULSE_TICKS);
 						}
 						if (feed == 0 && state.level >= 1) {
-							state.induce(15, KICK_TICKS);
+							int kick = justfatlard.conductive_copper.Coils.ceiling(device.turns());
+							state.induce(kick, KICK_TICKS);
+							Overdrive.spiked(level, kick, KICK_TICKS);
 							level.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 8, 0.4, 0.4, 0.4, 0.05);
 							level.playSound(null, pos, net.minecraft.sounds.SoundEvents.FIREWORK_ROCKET_TWINKLE, net.minecraft.sounds.SoundSource.BLOCKS, 1.0f, 1.2f);
 						}
 						state.lastFeed = feed;
 					}
-					if (feed > state.level) state.level = Math.min(feed, state.level + (feed - state.level) * STEP / (RISE_TIME * device.turns()) + 0.01f);
-					else if (state.level > 0) state.level = Math.max(feed, state.level - state.level * STEP / (FALL_TIME * device.turns()) - 0.01f);
+					int steady = Math.min(ConductiveCopper.REDSTONE_MAX, feed);
+					if (steady > state.level) state.level = Math.min(steady, state.level + (steady - state.level) * STEP / (RISE_TIME * device.turns()) + 0.01f);
+					else if (state.level > 0) state.level = Math.max(steady, state.level - state.level * STEP / (FALL_TIME * device.turns()) - 0.01f);
 				} else {
-					if (feed > state.level) state.level = Math.min(feed, state.level + (feed - state.level) * STEP / ((float) CHARGE_TIME * device.capacity()) + 0.01f);
+					// A capacitor holds redstone's 15 at most, so high voltage stays a spike.
+					int steady = Math.min(ConductiveCopper.REDSTONE_MAX, feed);
+					if (steady > state.level) state.level = Math.min(steady, state.level + (steady - state.level) * STEP / ((float) CHARGE_TIME * device.capacity()) + 0.01f);
 					else if (state.level > 0) state.level = Math.max(0, state.level - state.level * STEP / ((float) LEAK_TIME * device.capacity()) - 0.0005f);
 				}
 			}
