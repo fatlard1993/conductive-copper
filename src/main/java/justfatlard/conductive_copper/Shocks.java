@@ -10,18 +10,21 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * A wet creature standing on metal carrying {@link ConductiveCopper#SHOCKS} or more is hurt by it, in
- * the rain or with its feet in water. A frog is the exception; it only twitches ({@link Frogs}).
+ * the rain or with its feet in water, and so is one swimming in water carrying that much. A frog is
+ * the exception; it only twitches ({@link Frogs}).
  *
  * <p>Redstone's own fifteen never shocks: only a coil's spike lifts metal past it, a kick or a
  * transformer stepping up, so an electric fence is a coil pulsed, as a real fence's energiser is,
- * and more turns carry the shock further down a line that loses some each block. Water loses too
- * much to hold it, so a swimmer is safe. Wet is the game's own wet, in water or rain, so a dry mob crosses a live floor unharmed
+ * and more turns carry the shock further down a line that loses some each block. Water loses two to
+ * five a block, so a lever never makes it dangerous, but a strong spike electrifies a block or two of it.
+ * Wet is the game's own wet, in water or rain, so a dry mob crosses a live floor unharmed
  * and a carpet laid over it keeps everyone off the copper. Whoever rides a bubble column up is
- * off the metal.
+ * off the metal, though the column's lowest block, against it, is live water.
  */
 public final class Shocks {
 	private Shocks() {}
@@ -49,14 +52,21 @@ public final class Shocks {
 	public static void tick(LivingEntity entity) {
 		if (!(entity.level() instanceof ServerLevel level)) return;
 		if (!Overdrive.active(level) || (entity.tickCount + entity.getId()) % EVERY != 0) return;
-		if (entity.isSpectator() || !entity.onGround() || !entity.isInWaterOrRain() || Frogs.isFrog(entity)) return;
+		if (entity.isSpectator() || !entity.isInWaterOrRain() || Frogs.isFrog(entity)) return;
 
-		BlockPos on = entity.getOnPos();
-		BlockState under = level.getBlockState(on);
 		int strength = 0;
-		if (ConductiveCopper.isConductor(under, Direction.UP) && !ConductiveCopper.isWater(under)) strength = ConductiveCopper.signalAt(level, on);
-		// Carpet soaked through no longer keeps anyone off the copper under it.
-		else if (soaked(level, on, under)) strength = ConductiveCopper.signalAt(level, on.below());
+		BlockPos feet = entity.blockPosition();
+		BlockState wet = level.getBlockState(feet);
+		// The gas of a bubble column wraps whoever rides it, all but its lowest block.
+		boolean riding = wet.is(Blocks.BUBBLE_COLUMN) && level.getBlockState(feet.below()).is(Blocks.BUBBLE_COLUMN);
+		if (entity.isInWater() && ConductiveCopper.isWater(wet) && !riding && LiveWater.mayBeLive(level, feet)) strength = ConductiveCopper.signalAt(level, feet);
+		if (strength < ConductiveCopper.SHOCKS && entity.onGround()) {
+			BlockPos on = entity.getOnPos();
+			BlockState under = level.getBlockState(on);
+			if (ConductiveCopper.isConductor(under, Direction.UP) && !ConductiveCopper.isWater(under)) strength = ConductiveCopper.signalAt(level, on);
+			// Carpet soaked through no longer keeps anyone off the copper under it.
+			else if (soaked(level, on, under)) strength = ConductiveCopper.signalAt(level, on.below());
+		}
 		if (strength < ConductiveCopper.SHOCKS) return;
 
 		DamageSource source = new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(SHOCK));

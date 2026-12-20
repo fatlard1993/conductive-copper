@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
@@ -19,7 +20,8 @@ import net.minecraft.world.phys.Vec3;
 import java.util.UUID;
 
 /**
- * What live copper does besides carry a signal: leaves a swimmer in water it powers unharmed, raises
+ * What live copper does besides carry a signal: leaves a swimmer in water it powers unharmed
+ * unless a coil spikes it to high voltage, raises
  * a bubble column out of the water over it, and carries a pulse put into it from outside, such as
  * a static spark.
  *
@@ -80,6 +82,36 @@ public final class LiveCopper implements FabricClientGameTest {
 			check(swimming, "the pig left the pool, so the shock test proves nothing");
 			float after = server.computeOnServer(s -> ((Pig) s.overworld().getEntity(pig)).getHealth());
 			check(after == before, "a pig in water beside live copper was shocked: health " + before + " then " + after);
+
+			// A moat: water beside a coil of five turns. Fed steady it is harmless; cut, the coil kicks
+			// 20, the water carries 16 or more, and the pig swimming in it is shocked.
+			BlockPos core = origin.east(9).south(1), moat = core.east(2), energiser = core.west(2);
+			UUID swimmer = server.computeOnServer(s -> {
+				ServerLevel level = s.overworld();
+				for (int y = 0; y < 5; y++) {
+					level.setBlockAndUpdate(core.above(y), Blocks.IRON_BLOCK.defaultBlockState());
+					for (Direction dir : Direction.Plane.HORIZONTAL) level.setBlockAndUpdate(core.above(y).relative(dir), COPPER.defaultBlockState());
+				}
+				for (Direction dir : new Direction[] {Direction.NORTH, Direction.SOUTH, Direction.EAST}) {
+					for (int y = 0; y <= 2; y++) level.setBlockAndUpdate(moat.relative(dir).above(y), Blocks.GLASS.defaultBlockState());
+				}
+				level.setBlockAndUpdate(moat.above(2), Blocks.GLASS.defaultBlockState());
+				level.setBlockAndUpdate(moat, Blocks.WATER.defaultBlockState());
+				level.setBlockAndUpdate(energiser, Blocks.REDSTONE_BLOCK.defaultBlockState());
+				Pig animal = EntityTypes.PIG.create(level, EntitySpawnReason.COMMAND);
+				animal.snapTo(Vec3.atBottomCenterOf(moat));
+				level.addFreshEntity(animal);
+				return animal.getUUID();
+			});
+			context.waitTicks(60);
+			float moatBefore = server.computeOnServer(s -> ((Pig) s.overworld().getEntity(swimmer)).getHealth());
+			check(moatBefore == full, "a pig in water beside a steadily fed coil was shocked: health " + moatBefore);
+			server.runOnServer(s -> s.overworld().setBlockAndUpdate(energiser, Blocks.STONE.defaultBlockState()));
+			context.waitTicks(20);
+			boolean stayed = server.computeOnServer(s -> s.overworld().getEntity(swimmer).blockPosition().equals(moat));
+			check(stayed, "the pig left the moat, so the high voltage test proves nothing");
+			float moatAfter = server.computeOnServer(s -> ((Pig) s.overworld().getEntity(swimmer)).getHealth());
+			check(moatAfter < moatBefore, "a pig in water beside a coil kicking 20 was not shocked: health " + moatAfter);
 
 			// Water over live copper bubbles up; cut the power and it is still water again.
 			BlockPos well = origin.south(5);

@@ -156,11 +156,14 @@ public final class NetworkWake {
             }
         }
 
+        Set<BlockPos> water = new HashSet<>();
         for (BlockPos pos : waterRun.keySet()) {
             BlockState state = world.getBlockState(pos);
+            if (ConductiveCopper.isWater(state)) water.add(pos);
             // Metal: the water standing on it may be due to start bubbling, or to stop.
-            if (!ConductiveCopper.isWater(state)) BubbleColumns.refresh(world, pos, state);
+            else BubbleColumns.refresh(world, pos, state);
         }
+        LiveWater.walked(world, water, powered);
 
         QuietNetworks.walked(world, waterRun.keySet(), whole && !powered);
     }
