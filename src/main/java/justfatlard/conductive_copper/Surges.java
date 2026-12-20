@@ -104,11 +104,14 @@ public final class Surges {
 	/** What the arc leaves on the line: its strength, put into the metal touching where it struck, for a pulse's length. */
 	private static void energise(ServerLevel level, BlockPos origin, Set<BlockPos> line, int strength) {
 		Overdrive.spiked(level, strength, Pulses.LENGTH);
-		Pulses.fire(level, origin, strength);
+		List<BlockPos> struck = new ArrayList<>();
+		struck.add(origin);
 		for (Direction dir : Direction.values()) {
 			BlockPos next = origin.relative(dir);
-			if (line.contains(next)) Pulses.fire(level, next, strength);
+			if (line.contains(next)) struck.add(next);
 		}
+		for (BlockPos pos : struck) Pulses.fire(level, pos, strength);
+		Dissipation.fromMetal(level, struck, strength);
 	}
 
 	private static void arc(ServerLevel level, BlockPos rod, Set<BlockPos> line, int strength) {

@@ -315,11 +315,13 @@ public final class Miniatures {
 							int stepped = Math.min(justfatlard.conductive_copper.Coils.ceiling(other.turns()), Math.round((float) change * other.turns() / device.turns()));
 							live[o].induce(stepped, PULSE_TICKS);
 							Overdrive.spiked(level, stepped, PULSE_TICKS);
+							justfatlard.conductive_copper.Dissipation.fromExits(level, reach(level, pos, parts, other), stepped);
 						}
 						if (feed == 0 && state.level >= 1) {
 							int kick = justfatlard.conductive_copper.Coils.ceiling(device.turns());
 							state.induce(kick, KICK_TICKS);
 							Overdrive.spiked(level, kick, KICK_TICKS);
+							justfatlard.conductive_copper.Dissipation.fromExits(level, reach(level, pos, parts, device), kick);
 							level.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 8, 0.4, 0.4, 0.4, 0.05);
 							level.playSound(null, pos, net.minecraft.sounds.SoundEvents.FIREWORK_ROCKET_TWINKLE, net.minecraft.sounds.SoundSource.BLOCKS, 1.0f, 1.2f);
 						}
@@ -401,6 +403,21 @@ public final class Miniatures {
 		if (!AVAILABLE) return false;
 		if (block == null) block = BuiltInRegistries.BLOCK.getValue(ID);
 		return state.is(block);
+	}
+
+	/** The full blocks a device's cores hand its signal to, by what reaching each costs inside the miniatures. */
+	private static Map<BlockPos, Integer> reach(Level level, BlockPos pos, Parts parts, Device device) {
+		Map<BlockPos, Integer> out = new HashMap<>();
+		for (int c : device.cores()) {
+			Core core = parts.cores().get(c);
+			for (Direction face : Direction.values()) {
+				if (!core.pins(face)) continue;
+				BlockPos beyond = pos.relative(face);
+				if (ConductiveCopper.loaded(level, beyond) && !is(level.getBlockState(beyond))) out.merge(beyond.immutable(), 0, Math::min);
+				for (Exit exit : exits(level, pos, face)) out.merge(exit.beyond(), exit.cost(), Math::min);
+			}
+		}
+		return out;
 	}
 
 	/**

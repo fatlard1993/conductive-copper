@@ -208,6 +208,7 @@ public final class Coils {
 					int stepped = Math.min(ceiling(other.turns), Math.round((float) change * other.turns / coil.turns));
 					other.induce(stepped, PULSE_TICKS);
 					Overdrive.spiked(level, stepped, PULSE_TICKS);
+					Dissipation.fromWall(level, other.ring, stepped);
 				}
 				if (feed == 0 && coil.current >= 1) kick(level, coil);
 				coil.lastFeed = feed;
@@ -238,6 +239,7 @@ public final class Coils {
 	private static void kick(ServerLevel level, Coil coil) {
 		coil.induce(ceiling(coil.turns), KICK_TICKS);
 		Overdrive.spiked(level, ceiling(coil.turns), KICK_TICKS);
+		Dissipation.fromWall(level, coil.ring, ceiling(coil.turns));
 		for (BlockPos pos : coil.ring) {
 			level.sendParticles(ParticleTypes.ELECTRIC_SPARK, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 4, 0.3, 0.3, 0.3, 0.05);
 		}

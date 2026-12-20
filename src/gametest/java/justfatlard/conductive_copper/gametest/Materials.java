@@ -104,11 +104,16 @@ public final class Materials implements FabricClientGameTest {
 				ServerLevel level = s.overworld();
 				for (int i = 0; i < 4; i++) level.setBlockAndUpdate(bare.east(i), copper);
 				level.setBlockAndUpdate(bare.above(), Blocks.LIGHTNING_ROD.waxed().unaffected().defaultBlockState());
+				// A lamp the line powers, and planks beside the copper powering it: redstone takes 15, the rest is heat.
+				level.setBlockAndUpdate(bare.east(2).south(), Blocks.REDSTONE_LAMP.defaultBlockState());
+				level.setBlockAndUpdate(bare.east(2).north(), Blocks.OAK_PLANKS.defaultBlockState());
 				Surges.Outcome arced = Surges.strike(level, bare.above());
-				return new int[] {arced.ordinal(), ConductiveCopper.signalAt(level, bare.east(3))};
+				return new int[] {arced.ordinal(), ConductiveCopper.signalAt(level, bare.east(3)),
+					level.getBlockState(bare.east(2).north().above()).is(Blocks.FIRE) ? 1 : 0};
 			});
 			check(struck[0] == Surges.Outcome.ARCED.ordinal(), "lightning on a bare line " + Surges.Outcome.values()[struck[0]] + " instead of arcing");
 			check(struck[1] >= ConductiveCopper.SHOCKS, "copper three blocks from a struck rod carried " + struck[1] + ", not high voltage");
+			check(struck[2] == 1, "planks beside copper handing lightning's 31 to a lamp did not catch");
 
 			// Carpet: dry insulates; water beside it, or rain on it, soaks it.
 			BlockPos carpet = origin.south(20).east(1), wetCarpet = origin.south(22).east(1);

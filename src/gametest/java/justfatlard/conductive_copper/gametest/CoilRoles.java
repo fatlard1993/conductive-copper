@@ -118,6 +118,9 @@ public final class CoilRoles implements FabricClientGameTest {
 			server.runOnServer(s -> s.overworld().setBlockAndUpdate(kick, Blocks.STONE.defaultBlockState()));
 			int[] spike = peaks(context, server, kick.east(6), Direction.EAST, 10);
 			check(spike[0] == Coils.ceiling(1), "a one-turn coil whose feed was cut kicked its line to " + spike[0] + ", not " + Coils.ceiling(1));
+			// The oxidized block beside the ring took the kick's one past 15 as heat.
+			int resistorHeat = server.computeOnServer(s -> justfatlard.conductive_copper.Heat.at(s.overworld(), kick.east(2)));
+			check(resistorHeat >= justfatlard.conductive_copper.Heat.WARM, "oxidized copper a kick crossed stayed at " + resistorHeat + ", not warmed");
 			check(spike[1] == ConductiveCopper.REDSTONE_MAX, "redstone reading the kicked line saw " + spike[1] + ", not " + ConductiveCopper.REDSTONE_MAX);
 
 			// Transformer.

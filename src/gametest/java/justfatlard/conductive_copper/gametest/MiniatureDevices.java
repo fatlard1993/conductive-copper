@@ -113,6 +113,8 @@ public final class MiniatureDevices implements FabricClientGameTest {
 			});
 
 			// Coil.
+			// A lamp at the end of the line, so the kick's one past 15 is handed past the metal and spent as heat.
+			server.runOnServer(s -> s.overworld().setBlockAndUpdate(coil.east(4), Blocks.REDSTONE_LAMP.defaultBlockState()));
 			server.runOnServer(s -> s.overworld().setBlockAndUpdate(coil, Blocks.REDSTONE_BLOCK.defaultBlockState()));
 			context.waitTicks(4);
 			int early = signal(server, coil.east(3));
@@ -122,6 +124,8 @@ public final class MiniatureDevices implements FabricClientGameTest {
 			server.runOnServer(s -> s.overworld().setBlockAndUpdate(coil, Blocks.STONE.defaultBlockState()));
 			int kick = peak(context, server, coil.east(3), 6);
 			check(kick == justfatlard.conductive_copper.Coils.ceiling(1), "a one-turn coil part whose feed was cut kicked its line to " + kick + ", not " + justfatlard.conductive_copper.Coils.ceiling(1));
+			int warmth = server.computeOnServer(s -> justfatlard.conductive_copper.Heat.at(s.overworld(), coil.east(3)));
+			check(warmth >= justfatlard.conductive_copper.Heat.WARM, "copper handing a coil part's kick of 16 to a lamp stayed at " + warmth + ", not warmed");
 			context.waitTicks(80);
 			check(signal(server, coil.east(3)) == 0, "a coil part's line was still live four seconds after its feed was cut");
 

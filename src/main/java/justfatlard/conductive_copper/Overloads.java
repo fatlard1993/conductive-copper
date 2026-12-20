@@ -48,6 +48,18 @@ public final class Overloads {
 		for (BlockPos pos : metal) HeatChanges.changed(level, pos);
 	}
 
+	/** Heat left in these blocks of metal for this many ticks, by block; a weaker heat never cools a hotter one. */
+	public static void warm(ServerLevel level, Map<BlockPos, Integer> heats, int ticks) {
+		synchronized (HOT) {
+			Map<BlockPos, Hot> here = HOT.computeIfAbsent(level, l -> new HashMap<>());
+			long until = level.getGameTime() + ticks;
+			heats.forEach((pos, heat) -> here.merge(pos.immutable(), new Hot(until, heat),
+				(old, now) -> old.until() > level.getGameTime() && old.heat() > now.heat() ? old : now));
+			any = true;
+		}
+		for (BlockPos pos : heats.keySet()) HeatChanges.changed(level, pos);
+	}
+
 	/** The heat an overload leaves in this block, or 0. */
 	public static int at(Level level, BlockPos pos) {
 		if (!any) return 0;

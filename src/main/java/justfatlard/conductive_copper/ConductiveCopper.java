@@ -54,7 +54,7 @@ public class ConductiveCopper implements ModInitializer {
         }
     }
 
-    /** The strongest signal redstone knows, and the most any block outside the metal is ever handed. */
+    /** The strongest signal redstone knows, and the most any block outside the metal is ever handed: {@link Dissipation} spends the rest as heat. */
     public static final int REDSTONE_MAX = 15;
 
     /**
