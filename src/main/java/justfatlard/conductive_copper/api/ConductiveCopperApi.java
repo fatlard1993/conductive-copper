@@ -3,6 +3,7 @@ package justfatlard.conductive_copper.api;
 import justfatlard.conductive_copper.ConductiveCopper;
 import justfatlard.conductive_copper.Heat;
 import justfatlard.conductive_copper.QuietNetworks;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 
 /**
@@ -22,5 +23,13 @@ public final class ConductiveCopperApi {
 		ConductiveCopper.clearSignalCache();
 		Heat.forgetCached();
 		QuietNetworks.forget(level);
+	}
+
+	/**
+	 * How cold the coldest metal touching this block is, in degrees below nothing, or 0 when none
+	 * of it is cold: what an ice box against a chilled line feels. Server thread only.
+	 */
+	public static int coldBeside(ServerLevel level, BlockPos pos) {
+		return Heat.coldBeside(level, pos);
 	}
 }

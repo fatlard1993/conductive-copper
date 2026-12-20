@@ -20,6 +20,7 @@ Temperature changes what metal costs a signal, as it does in real wire. Hot meta
 - **Coal burns.** A block of coal touching hot metal catches fire on top: the carbon resistor is steady where copper weathers, and pays for it near heat.
 - **Sunshine.** Black concrete, blackstone, polished blackstone and coal blocks under open sky on a clear day are warm to the metal touching them, seven degrees at noon, falling with the sun to one at dawn and dusk: enough to melt snow, never to burn. A line they warm changes as the sun climbs and sinks, or the rain comes.
 - **Coils.** A live coil warms its own iron, at most seven degrees: see [Induction heating](components.md).
+- **Cold metal keeps food.** With [Let's Cook](https://github.com/fatlard1993/lets-cook) installed, an ice box touching cold metal stays cold without ice, and so does the cabinet it is joined into: a line from a blue ice cellar can keep a kitchen's food.
 - **Quenching.** Water poured on hot metal boils off in a hiss of steam, and the block it hit goes cold for half a minute, carrying no heat past it: a bucket, a spigot or a dispenser cuts a heat line where you choose.
 
 Block Tip names a metal block Warm, Hot, Cold, Freezing or Quenched as you look at it, and a conductor under carpet Insulated.
