@@ -4,6 +4,10 @@
 		"Copper blocks carry redstone, up walls where dust cannot climb. Fresh copper loses nothing, each stage of weathering eats more of the signal, gold never loses any, and iron and water carry it a short way."
 	],
 	"versions": {
+		"1.2.1": [
+			"The gold and iron slabs, carbonized bamboo and the ready-made parts are in the recipe book once you hold what goes into them.",
+			"With Let's Cook installed, an ice box touching cold metal stays cold without melting its ice."
+		],
 		"1.2.0": [
 			"Circuit puzzles, with PvP Dimensions: eight rooms, each with a lamp, door or bell to wire using only the copper, gold and tools handed out, from a first wire to a door up on a ledge, and a lineworker with hints. A ninth is built round a Player Detector where one is installed. /pvp play conductive_copper:circuit_puzzles."
 		],
