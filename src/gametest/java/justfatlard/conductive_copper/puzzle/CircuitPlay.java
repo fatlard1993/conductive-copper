@@ -1,5 +1,7 @@
 package justfatlard.conductive_copper.puzzle;
 
+import java.util.Set;
+import justfatlard.pandorical.gametest.Pictures;
 import justfatlard.pandorical.gametest.Smoke;
 import justfatlard.pvp_dimensions.arena.Arena;
 import justfatlard.pvp_dimensions.arena.Arenas;
@@ -17,6 +19,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * The circuit puzzles played alone through PvP Dimensions, as {@code /pvp play} starts them: the
@@ -60,6 +63,41 @@ public final class CircuitPlay implements FabricClientGameTest {
 				check(Goals.protectedBlock(arena, room.at(5, -1, 3), player), "the room's floor can be broken");
 				room.set(3, 0, 3, Puzzles.fresh());
 				check(!Goals.protectedBlock(arena, room.at(3, 0, 3), player), "copper the player put down cannot be taken back up");
+			});
+			if (Pictures.wanted()) {
+				// The docs' picture: the first level half wired, from the gallery wall, with the lineworker
+				// at the side and the copper still to place in hand. Moved by the server, not by /tp,
+				// which the arena takes for leaving and asks about first.
+				server.runOnServer(s -> {
+					ServerPlayer player = connection.getServerPlayer();
+					Room room = ((CircuitPuzzles) Games.game(CircuitPuzzles.ID)).room(Arenas.of(player).id);
+					room.row(3, 5, 0, 3, Puzzles.fresh());
+					for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+						if (player.getInventory().getItem(slot).is(Puzzles.fresh().asItem())) {
+							player.getInventory().getItem(slot).shrink(3);
+							break;
+						}
+					}
+					aim(player, Vec3.atBottomCenterOf(room.at(6, 2, 9)), Vec3.atCenterOf(room.at(5, 0, 3)));
+				});
+				connection.waitForClientboundPackets();
+				context.runOnClient(client -> {
+					for (int slot = 0; slot < 9; slot++) {
+						if (client.player.getInventory().getItem(slot).is(Puzzles.fresh().asItem())) client.player.getInventory().setSelectedSlot(slot);
+					}
+				});
+				context.setScreen(() -> null);
+				// The HUD stays hidden, as the test client starts: shown, Pandorical's notice badge and the
+				// round's toasts came up over the room.
+				boolean shown = !context.computeOnClient(client -> client.gui.hud.isHidden());
+				if (shown) context.runOnClient(client -> client.gui.hud.toggle());
+				Pictures.shoot(context, connection, "circuit_puzzles");
+				if (shown) context.runOnClient(client -> client.gui.hud.toggle());
+			}
+
+			server.runOnServer(s -> {
+				ServerPlayer player = connection.getServerPlayer();
+				Room room = ((CircuitPuzzles) Games.game(CircuitPuzzles.ID)).room(Arenas.of(player).id);
 				Puzzles.ALL.getFirst().answer().build(room, player);
 			});
 			server.waitFor(s -> Levels.solved(connection.getServerPlayer(), CircuitPuzzles.ID) == 1, 200);
@@ -74,6 +112,16 @@ public final class CircuitPlay implements FabricClientGameTest {
 		}
 		context.waitTicks(10);
 		System.out.println("[conductive-copper test] PASSED CircuitPlay");
+	}
+
+	/** The player stood at one place and looking at another, from eye height. */
+	private static void aim(ServerPlayer player, Vec3 from, Vec3 at) {
+		double dx = at.x - from.x;
+		double dy = at.y - (from.y + player.getEyeHeight());
+		double dz = at.z - from.z;
+		float yaw = (float) -Math.toDegrees(Math.atan2(dx, dz));
+		float pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
+		player.teleportTo(player.level(), from.x, from.y, from.z, Set.of(), yaw, pitch, true);
 	}
 
 	private static void check(boolean holds, String otherwise) {

@@ -23,7 +23,7 @@ The built jar will be in `build/libs/`.
 
 ## Testing
 
-Each circuit puzzle's last hint is its answer, and the level carries that answer as blocks. `PuzzleHintsTest` checks every level has three hints and an answer; the `PuzzlesWire` gametest builds each level, checks it is not solved as built nor by its near miss, then builds its answer and checks it holds; `CircuitPlay` starts the game through `/pvp play` and solves the first level. They need PvP Dimensions built (`mc-build pvp-dimensions`), which the build compiles against, and play the Player Detector level when `../player-detector` is built.
+Each circuit puzzle's last hint is its answer, and the level carries that answer as blocks. `PuzzleHintsTest` checks every level has three hints and an answer; the `PuzzlesWire` gametest builds each level, checks it is not solved as built nor by its near miss, then builds its answer and checks it holds; `CircuitPlay` starts the game through `/pvp play` and solves the first level. With `-Ppictures` it first takes the docs page's picture, `screenshots/circuit_puzzles`, of that level half wired (cut with `mc-shots --crop 160,220,1760,900`). They need PvP Dimensions built (`mc-build pvp-dimensions`), which the build compiles against, and play the Player Detector level when `../player-detector` is built.
 
 ```
 xvfb-run -a -s "-screen 0 2048x1152x24" ./gradlew runClientGameTest -Ptest.level=full

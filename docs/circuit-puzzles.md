@@ -2,6 +2,8 @@
 
 With [PvP Dimensions](https://github.com/fatlard1993/pvp-dimensions) on the server, copper has a game of its own: a room for each level, something in it to light, open or ring, and only a few blocks to wire it with.
 
+![The first level, First wire, half done: a lever on the floor of a stone brick room, three copper blocks laid in a line from it, and a gap left before the unlit redstone lamp](../screenshots/circuit_puzzles.jpg)
+
 `/pvp play conductive_copper:circuit_puzzles`, or **Play Circuit puzzles** on this mod's page in the mod menu, starts the next level you haven't solved, in a room of your own. Your own things are kept safe until you leave.
 
 **Lineworker Tamsin** stands at the side of the room, says what the level wants, and clicked again gives hints one at a time: the idea, then a nudge, then the answer. She can start the level over, take you to any level you've solved or the one after, and send you on once it's done.
