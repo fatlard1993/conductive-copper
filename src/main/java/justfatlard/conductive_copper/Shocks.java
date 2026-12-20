@@ -18,8 +18,8 @@ import net.minecraft.world.level.block.state.BlockState;
  * the rain or with its feet in water, and so is one swimming in water carrying that much. A frog is
  * the exception; it only twitches ({@link Frogs}).
  *
- * <p>Redstone's own fifteen never shocks: only a coil's spike lifts metal past it, a kick or a
- * transformer stepping up, so an electric fence is a coil pulsed, as a real fence's energiser is,
+ * <p>Redstone's own fifteen never shocks: only lightning and a coil's spike lift metal past
+ * it, a kick or a transformer stepping up, so an electric fence is a coil pulsed, as a real fence's energiser is,
  * and more turns carry the shock further down a line that loses some each block. Water loses two to
  * five a block, so a lever never makes it dangerous, but a strong spike electrifies a block or two of it.
  * Wet is the game's own wet, in water or rain, so a dry mob crosses a live floor unharmed

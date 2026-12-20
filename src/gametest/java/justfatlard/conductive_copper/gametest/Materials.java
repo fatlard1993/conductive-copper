@@ -98,6 +98,18 @@ public final class Materials implements FabricClientGameTest {
 			});
 			check(outcome == Surges.Outcome.GROUNDED, "lightning on a line ending in mud " + outcome + " instead of going to ground");
 
+			// Lightning with nowhere to go arcs, and leaves high voltage on the metal by the rod.
+			BlockPos bare = mud.east(7);
+			int[] struck = server.computeOnServer(s -> {
+				ServerLevel level = s.overworld();
+				for (int i = 0; i < 4; i++) level.setBlockAndUpdate(bare.east(i), copper);
+				level.setBlockAndUpdate(bare.above(), Blocks.LIGHTNING_ROD.waxed().unaffected().defaultBlockState());
+				Surges.Outcome arced = Surges.strike(level, bare.above());
+				return new int[] {arced.ordinal(), ConductiveCopper.signalAt(level, bare.east(3))};
+			});
+			check(struck[0] == Surges.Outcome.ARCED.ordinal(), "lightning on a bare line " + Surges.Outcome.values()[struck[0]] + " instead of arcing");
+			check(struck[1] >= ConductiveCopper.SHOCKS, "copper three blocks from a struck rod carried " + struck[1] + ", not high voltage");
+
 			// Carpet: dry insulates; water beside it, or rain on it, soaks it.
 			BlockPos carpet = origin.south(20).east(1), wetCarpet = origin.south(22).east(1);
 			// A biome where it rains, whatever the spawn's is.

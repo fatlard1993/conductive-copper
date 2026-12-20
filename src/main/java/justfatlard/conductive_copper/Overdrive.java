@@ -7,7 +7,8 @@ import java.util.WeakHashMap;
 
 /**
  * When metal may be carrying more than redstone can, up to {@link ConductiveCopper#METAL_MAX}, which
- * only a coil's induced spike puts on a line, a kick or a transformer stepping up. While none is,
+ * only a coil's induced spike puts on a line, a kick or a transformer stepping up, and lightning
+ * arcing down one ({@link Surges}). While none is,
  * every walk may stop at {@link ConductiveCopper#REDSTONE_MAX} as it always could, and nothing can
  * shock.
  */

@@ -40,8 +40,11 @@ import java.util.Set;
  *       stage of oxidation, a jolt back toward life.</li>
  * </ul>
  *
- * <p>Lightning always surges at full strength. A capacitor's surge is its charge, and blows fuses
- * only from {@link #BLOWS} up; below that, without a ground, it only arcs, and weakly.
+ * <p>Lightning surges at {@link ConductiveCopper#METAL_MAX}, the most metal carries, and an arc it
+ * makes also leaves that on the line for a moment beside the rod: high voltage, shocking whoever is
+ * wet on the metal or swimming in water it reaches, as a coil's spike does. A capacitor's surge is
+ * its charge, never past {@link ConductiveCopper#REDSTONE_MAX}, and blows fuses only from
+ * {@link #BLOWS} up; below that, without a ground, it only arcs, and weakly.
  */
 public final class Surges {
 	private Surges() {}
@@ -55,7 +58,7 @@ public final class Surges {
 	public static final int BLOWS = 8;
 
 	public static Outcome strike(ServerLevel level, BlockPos rod) {
-		return surge(level, rod, line(level, rod), 15);
+		return surge(level, rod, line(level, rod), ConductiveCopper.METAL_MAX);
 	}
 
 	public static Outcome surge(ServerLevel level, BlockPos origin, Set<BlockPos> line, int strength) {
@@ -94,7 +97,18 @@ public final class Surges {
 
 		arc(level, origin, line, strength);
 		Overloads.overload(level, line, strength);
+		if (strength > ConductiveCopper.REDSTONE_MAX) energise(level, origin, line, strength);
 		return Outcome.ARCED;
+	}
+
+	/** What the arc leaves on the line: its strength, put into the metal touching where it struck, for a pulse's length. */
+	private static void energise(ServerLevel level, BlockPos origin, Set<BlockPos> line, int strength) {
+		Overdrive.spiked(level, strength, Pulses.LENGTH);
+		Pulses.fire(level, origin, strength);
+		for (Direction dir : Direction.values()) {
+			BlockPos next = origin.relative(dir);
+			if (line.contains(next)) Pulses.fire(level, next, strength);
+		}
 	}
 
 	private static void arc(ServerLevel level, BlockPos rod, Set<BlockPos> line, int strength) {

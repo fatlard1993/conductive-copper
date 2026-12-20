@@ -58,8 +58,8 @@ public class ConductiveCopper implements ModInitializer {
     public static final int REDSTONE_MAX = 15;
 
     /**
-     * The strongest signal metal carries, past anything redstone makes: only a coil's induced spike
-     * reaches it, up to {@link Coils#ceiling} for its turns ({@link Overdrive}). It never leaves
+     * The strongest signal metal carries, past anything redstone makes: only lightning reaches it, and a
+     * coil's induced spike up to {@link Coils#ceiling} for its turns ({@link Overdrive}). It never leaves
      * the metal: what redstone reads off copper is clamped to {@link #REDSTONE_MAX}.
      */
     public static final int METAL_MAX = 31;
