@@ -14,7 +14,7 @@ class PuzzleHintsTest {
 
 	@Test
 	void everyLevelHasThreeHintsAndAnAnswer() {
-		assertEquals(8, Puzzles.ALL.stream().filter(puzzle -> puzzle.needs() == null).count(), "eight levels need nothing but this mod");
+		assertEquals(10, Puzzles.ALL.stream().filter(puzzle -> puzzle.needs() == null).count(), "ten levels need nothing but this mod");
 		Set<String> names = new HashSet<>();
 		for (Puzzles.Puzzle puzzle : Puzzles.ALL) {
 			assertTrue(names.add(puzzle.name()), "two levels called " + puzzle.name());
