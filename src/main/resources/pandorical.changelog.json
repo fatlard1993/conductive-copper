@@ -4,6 +4,9 @@
 		"Copper blocks carry redstone, up walls where dust cannot climb. Fresh copper loses nothing, each stage of weathering eats more of the signal, gold never loses any, and iron and water carry it a short way."
 	],
 	"versions": {
+		"1.3.1": [
+			"Carbonized bamboo a creeper blows up is sometimes lost, as most blocks are, where it always dropped."
+		],
 		"1.3.0": [
 			"High voltage: metal now carries up to 31, past redstone's 15. Lightning arcing down a line reaches it for a moment, and so does a coil's spike, the kick when its feed is cut or a transformer stepping up, one past 15 for each turn of the coil: one ring kicks 16, sixteen rings 31. Redstone reading the copper still sees 15 at most.",
 			"Only 16 or more shocks. A lever, a pulse, static or an amethyst block underfoot never does, so walking across amethyst beside water no longer hurts whoever is in it. A fence fed by a lever is harmless now: build it an energiser, a coil pulsed, and the more turns, the further down a weathering line it bites.",
