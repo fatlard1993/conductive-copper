@@ -48,12 +48,9 @@ public class SignalLineQuest extends VillagerQuest {
 	public String getDescription() {
 		ThreadLocalRandom rng = ThreadLocalRandom.current();
 		String[] lines = {
-			this.requesterName + ": \"Right, watch. Switch down here, lamp up top, copper between. "
-				+ "Redstone dust will not climb, so this is the only way I know to do it. *throws the lever* ...And nothing. Every time.\"",
-			this.requesterName + ": \"I am putting a light on a mast so it can be seen from the fields. "
-				+ "The copper is meant to carry it up. I have just this minute finished and it does not work.\"",
-			this.requesterName + ": \"Up. That is the trick of copper: it goes up, and dust never has. "
-				+ "So why is my lamp dark? I have built it exactly as I was told.\""
+			this.requesterName + ": \"I made a tall copper pole with a lever at the bottom and a lamp on top. The copper should carry the power up, but the lamp won't light! Would you fix it?\"",
+			this.requesterName + ": \"I've put a lamp on a copper pole, so that we can see it from the fields. The lever's on, but the lamp's still dark. Can you find out why?\"",
+			this.requesterName + ": \"Copper can carry redstone power upward! But my copper's gone all green, and my lamp won't come on. Would you help me?\""
 		};
 		return lines[rng.nextInt(lines.length)];
 	}
@@ -61,8 +58,9 @@ public class SignalLineQuest extends VillagerQuest {
 	@Override
 	public String getObjective() {
 		return this.lampPos == null
-			? "find the dead mast near " + this.requesterName
-			: "get the signal up to the lamp at " + this.lampPos.getX() + ", " + this.lampPos.getY() + ", " + this.lampPos.getZ();
+			? "stay near " + this.requesterName + " while they put up the copper pole"
+			: "light the lamp at x " + this.lampPos.getX() + ", y " + this.lampPos.getY() + ", z " + this.lampPos.getZ()
+				+ ". Green copper wastes the power, so scrape it clean with an axe, or put new copper blocks in";
 	}
 
 	/**
@@ -71,14 +69,30 @@ public class SignalLineQuest extends VillagerQuest {
 	 */
 	@Override
 	public void onAccept(ServerPlayer player) {
-		if (this.built) return;
-		if (!(player.level() instanceof ServerLevel world)) return;
+		this.putUp(player);
+	}
+
+	/** Tried again until it stands: where the player said yes may have had no room for it. */
+	@Override
+	public boolean whileCarried(ServerPlayer player) {
+		return !this.built && this.putUp(player);
+	}
+
+	@Override
+	public String getProgressHint(ServerPlayer player) {
+		return this.lampPos == null ? "I'm still looking for a good place to put it." : "The lamp's still dark. Did you try scraping the green off with an axe?";
+	}
+
+	private boolean putUp(ServerPlayer player) {
+		if (this.built) return false;
+		if (!(player.level() instanceof ServerLevel world)) return false;
 
 		BlockPos start = findSpot(world, player.blockPosition());
-		if (start == null) return;
+		if (start == null) return false;
 
 		build(world, start);
 		this.built = true;
+		return true;
 	}
 
 	@Override
