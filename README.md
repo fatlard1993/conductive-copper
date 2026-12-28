@@ -17,7 +17,7 @@ Redstone dust cannot climb. Copper can: copper blocks carry a signal, up a wall 
 
 ## Circuit puzzles
 
-With [PvP Dimensions](https://github.com/fatlard1993/pvp-dimensions) installed, `/pvp play conductive_copper:circuit_puzzles` opens a room with a lamp, a door or a bell in it and only a few blocks of copper to wire it with, and a lineworker with hints. Eight levels, from a first wire to a door up on a ledge, and a ninth where [Player Detector](https://github.com/fatlard1993/player-detector) is installed.
+With [PvP Dimensions](https://github.com/fatlard1993/pvp-dimensions) installed, `/pvp play conductive_copper:circuit_puzzles` opens a room with a lamp, a door or a bell in it and only a few blocks of copper to wire it with, and a lineworker with hints. Twenty-nine levels, from a first wire to calling down lightning, one more where [Player Detector](https://github.com/fatlard1993/player-detector) is installed and one where [Let's Cook](https://github.com/fatlard1993/lets-cook) is.
 
 ## Learn more
 

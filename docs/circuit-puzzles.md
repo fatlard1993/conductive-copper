@@ -8,7 +8,7 @@ With [PvP Dimensions](https://github.com/fatlard1993/pvp-dimensions) on the serv
 
 **Lineworker Tamsin** stands at the side of the room, says what the level wants, and clicked again gives hints one at a time: the idea, then a nudge, then the answer. She can start the level over, take you to any level you've solved or the one after, and send you on once it's done.
 
-You build by hand. Each level hands you exactly the blocks it needs, and an iron pickaxe to take back any you put in the wrong place. Break one of yours with anything else, or with your bare hand, and it comes straight back to you. The room itself, and everything the level built in it, can't be broken. A bell has to be rung by your circuit, not your hand. A level counts once what it asks for has held for a couple of seconds; a bell, once it rings.
+You build by hand. Each level hands you the blocks it needs, now and then with one to leave out, and an iron pickaxe to take back any you put in the wrong place. Break one of yours with anything else, or with your bare hand, and it comes straight back to you. The room itself, and everything the level built in it, can't be broken. A bell has to be rung by your circuit, not your hand. A level counts once what it asks for has held for a couple of seconds, or for as long as the lineworker says; a bell, once it rings.
 
 | Level | The job | What it teaches |
 |---|---|---|
@@ -23,8 +23,32 @@ You build by hand. Each level hands you exactly the blocks it needs, and an iron
 | 9. The kick | light a copper bulb past a line no button can reach | a coil kicks back high voltage when its feed lets go, one past 15 for each turn |
 | 10. Step it up | light a bulb up on a ledge as a lever flips on | a transformer steps a change up past redstone's 15 |
 | 11. Only for you | a door that opens for a person | a [Player Detector](https://github.com/fatlard1993/player-detector)'s plate, only where it's installed |
+| 12. Hold that light | keep a lamp lit after the button lets go | two plates with wool between them are a capacitor |
+| 13. The mill | keep a lamp lit while its power comes and goes | what fills a capacitor decides how much it holds |
+| 14. The doormat | ring a bell with a footstep | quartz squeezed gives a pulse, and a light squeeze a weak one |
+| 15. Every second | keep a bell ringing by itself | powered chiseled quartz is a clock |
+| 16. The porch light | step on a mark and leave a lamp lit behind you | quartz and a capacitor together, and a small one fills faster |
+| 17. Mind the gap | cross a trough with a bucket of water | water carries a signal, badly |
+| 18. Sulfur water | light a lamp across a pool | potent sulfur makes water carry twice as well |
+| 19. The first battery | light a lamp with no lever and no redstone | copper and iron in sulfur water make a weak current |
+| 20. Chill the line | light a lamp down a weathered line | cold wins back a stage of weathering, and does nothing for new copper |
+| 21. Thaw | melt the ice in the middle of a line | metal carries heat, copper further than iron |
+| 22. No lever | light a lamp from magma and blue ice | iron between a hot end and a cold one makes a signal |
+| 23. Light the brazier | set coal alight and leave the wool unburned | hot metal starts fires |
+| 24. Make a light | build a lamp from charred bamboo and glass | carbon glows once no air gets to it |
+| 25. Not too bright | make a lamp glow just as bright as the one beside it | a filament glows as brightly as its signal |
+| 26. The gate | get a signal through a quartz pillar | a signal at its side opens it |
+| 27. The booster | get a coil's kick past a repeater | redstone cuts anything over 15 back down to 15 |
+| 28. The electric fence | make a fence bite once a second | a coil kicks each time a clock lets it go |
+| 29. Down to earth | save a line from lightning | lightning takes the way to mud, across a block of air if it has to |
+| 30. Jump start | free a rusted golem with a strike | lightning with no way to earth arcs into what it touches |
+| 31. The ice box | keep a [Let's Cook](https://github.com/fatlard1993/lets-cook) ice box cold with no ice in it | cold runs along metal, only where it's installed |
 
-Anything gone wrong is fixed by **Start over**, which sweeps the room and hands the blocks out again.
+A server without Player Detector leaves out **Only for you**, and the levels after it are numbered one lower there.
+
+Most mistakes can be put right by hand. A bucket fills again if a block pushes its water out, a battery's chain is replaced once it's eaten, burned wool comes back once nothing hot touches it, and a blown chain is hung again. The lightning only comes when you throw its lever, never while anyone stands on copper, and the bolt itself hurts nobody. Hot copper does burn feet, unless you sneak over it.
+
+Anything else gone wrong is fixed by **Start over**, which sweeps the room and hands the blocks out again. Dying in a room you're playing alone does the same.
 
 ## Settings
 

@@ -14,7 +14,7 @@ class PuzzleHintsTest {
 
 	@Test
 	void everyLevelHasThreeHintsAndAnAnswer() {
-		assertEquals(10, Puzzles.ALL.stream().filter(puzzle -> puzzle.needs() == null).count(), "ten levels need nothing but this mod");
+		assertEquals(29, Puzzles.ALL.stream().filter(puzzle -> puzzle.needs() == null).count(), "twenty-nine levels need nothing but this mod");
 		Set<String> names = new HashSet<>();
 		for (Puzzles.Puzzle puzzle : Puzzles.ALL) {
 			assertTrue(names.add(puzzle.name()), "two levels called " + puzzle.name());
@@ -26,10 +26,13 @@ class PuzzleHintsTest {
 		}
 	}
 
+	/** "Only for you" was the last level when it was made, and a player's progress is a count of levels, so it stays the eleventh. */
 	@Test
 	void optionalLevelsComeLast() {
+		assertEquals("Only for you", Puzzles.ALL.get(10).name(), "a level was put in before the eleventh, so everybody's progress moved");
 		boolean optional = false;
 		for (Puzzles.Puzzle puzzle : Puzzles.ALL) {
+			if (puzzle == Puzzles.ALL.get(10)) continue;
 			if (puzzle.needs() != null) optional = true;
 			else assertFalse(optional, puzzle.name() + " comes after a level some servers leave out, so its number would change");
 		}

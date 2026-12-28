@@ -17,8 +17,8 @@ import net.minecraft.server.MinecraftServer;
  */
 public final class PuzzlesWire implements FabricClientGameTest {
 	private static final int SETTLE = 20;
-	/** How long an answer may take to come true before it is held. */
-	private static final int ANSWER_SECONDS = 3;
+	/** How long a near miss is given to come true before it is judged, unless its level takes longer. */
+	private static final int NEAR_MISS_SECONDS = 2;
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -42,8 +42,11 @@ public final class PuzzlesWire implements FabricClientGameTest {
 						puzzle.nearMiss().build(room, session.player());
 						return null;
 					});
-					session.waitTicks(SETTLE * 2);
-					check(!ask(session, server -> puzzle.solved().holds(room)), puzzle.name() + " is solved by its near miss");
+					for (int second = 0; second < (puzzle.settles() > 3 ? puzzle.settles() : NEAR_MISS_SECONDS); second++) second(session, room, puzzle);
+					// As the game counts it: solved only if it holds for as long as the level asks, with no break.
+					boolean stillSolved = ask(session, server -> puzzle.solved().holds(room));
+					for (int second = 0; stillSolved && second < puzzle.hold(); second++) stillSolved = second(session, room, puzzle);
+					check(!stillSolved, puzzle.name() + " is solved by its near miss");
 					build(session, room, puzzle);
 				}
 
@@ -52,17 +55,27 @@ public final class PuzzlesWire implements FabricClientGameTest {
 					return null;
 				});
 				// A kick or a stepped-up pulse comes a moment after the answer, once a button lets go or a coil sees the change.
-				for (int wait = 0; wait < ANSWER_SECONDS && !ask(session, server -> puzzle.solved().holds(room)); wait++) session.waitTicks(SETTLE);
-				for (int second = 0; second < puzzle.hold(); second++) {
-					session.waitTicks(SETTLE);
-					int at = second + 1;
-					check(ask(session, server -> puzzle.solved().holds(room)), puzzle.name() + " is not solved by its answer, " + at + "s after it was built");
-				}
+				int held = 0;
+				for (int second = 0; second < puzzle.settles() + puzzle.hold() && held < puzzle.hold(); second++) held = second(session, room, puzzle) ? held + 1 : 0;
+				check(held >= puzzle.hold(), puzzle.name() + " is not solved by its answer: held " + held + "s of " + puzzle.hold() + " by the time it was given up on");
 				said(puzzle.name() + " solved by its answer");
 			}
-			check(played >= 10, "only " + played + " levels were played");
+			ask(session, server -> {
+				room.clear();
+				return null;
+			});
+			check(played >= 29, "only " + played + " levels were played");
 		});
 		System.out.println("[conductive-copper test] PASSED PuzzlesWire");
+	}
+
+	/** A second of play: the game's ticks, then what the room does of itself, then whether it is solved, as the game takes them. */
+	private static boolean second(Smoke.Session session, Room room, Puzzles.Puzzle puzzle) {
+		session.waitTicks(SETTLE);
+		return ask(session, server -> {
+			puzzle.tend().build(room);
+			return puzzle.solved().holds(room);
+		});
 	}
 
 	private static void build(Smoke.Session session, Room room, Puzzles.Puzzle puzzle) {
@@ -73,7 +86,7 @@ public final class PuzzlesWire implements FabricClientGameTest {
 			puzzle.build().build(room);
 			return null;
 		});
-		session.waitTicks(SETTLE);
+		second(session, room, puzzle);
 	}
 
 	private static void command(Smoke.Session session, String command) {

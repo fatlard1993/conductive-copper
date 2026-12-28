@@ -1,6 +1,7 @@
 package justfatlard.conductive_copper.puzzle;
 
 import java.util.Set;
+import justfatlard.conductive_copper.block.CarbonizedBamboo;
 import justfatlard.pandorical.gametest.Pictures;
 import justfatlard.pandorical.gametest.Smoke;
 import justfatlard.pvp_dimensions.arena.Arena;
@@ -15,6 +16,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -22,6 +24,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
@@ -32,6 +35,8 @@ import net.minecraft.world.phys.Vec3;
  * the first level wired and counted solved, and the way home.
  */
 public final class CircuitPlay implements FabricClientGameTest {
+	/** Every level but those round a mod that is not loaded. */
+	private static final long LEVELS = Puzzles.ALL.stream().filter(puzzle -> puzzle.needs() == null || FabricLoader.getInstance().isModLoaded(puzzle.needs())).count();
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -43,7 +48,7 @@ public final class CircuitPlay implements FabricClientGameTest {
 
 			server.runOnServer(s -> {
 				check(Games.game(CircuitPuzzles.ID) instanceof CircuitPuzzles, "the circuit puzzles are not among the games: " + Games.games());
-				check(Games.game(CircuitPuzzles.ID).levels() == Puzzles.ALL.size(), "the player detector's level is left out with it loaded");
+				check(Games.game(CircuitPuzzles.ID).levels() == LEVELS, "the game offers " + Games.game(CircuitPuzzles.ID).levels() + " levels, not " + LEVELS);
 				Games.play(connection.getServerPlayer(), CircuitPuzzles.ID, 0);
 			});
 			server.waitFor(s -> Visit.of(connection.getServerPlayer()) != null, 2400);
@@ -60,7 +65,7 @@ public final class CircuitPlay implements FabricClientGameTest {
 				check(player.blockPosition().closerThan(room.at(5, 0, 7), 2), "the player is at " + player.blockPosition() + ", not in the gallery at " + room.at(5, 0, 7));
 				check(player.getInventory().countItem(Puzzles.fresh().asItem()) == 5, "the player was handed "
 					+ player.getInventory().countItem(Puzzles.fresh().asItem()) + " copper, not the first level's five");
-				check(("Level 1 of " + Puzzles.ALL.size() + ": First wire").equals(Goals.status(arena, player.getUUID())), "the scoreboard line is " + Goals.status(arena, player.getUUID()));
+				check(("Level 1 of " + LEVELS + ": First wire").equals(Goals.status(arena, player.getUUID())), "the scoreboard line is " + Goals.status(arena, player.getUUID()));
 
 				BlockPos lever = room.at(2, 0, 3);
 				check(Goals.protectedBlock(arena, lever, player), "the level's lever can be broken");
@@ -68,9 +73,11 @@ public final class CircuitPlay implements FabricClientGameTest {
 				room.set(3, 0, 3, Puzzles.fresh());
 				check(!Goals.protectedBlock(arena, room.at(3, 0, 3), player), "copper the player put down cannot be taken back up");
 			});
-			takenUp(server, connection, ItemStack.EMPTY);
-			takenUp(server, connection, new ItemStack(Items.IRON_AXE));
-			takenUp(server, connection, new ItemStack(Items.IRON_PICKAXE));
+			for (ItemStack tool : new ItemStack[] {ItemStack.EMPTY, new ItemStack(Items.IRON_AXE), new ItemStack(Items.IRON_PICKAXE)}) {
+				takenUp(server, connection, Puzzles.fresh(), tool);
+				// Glass and blue ice drop for no tool a level hands out; the rest are what else it gives.
+				for (Block block : new Block[] {Blocks.GLASS, Blocks.BLUE_ICE, Blocks.POTENT_SULFUR, Blocks.WOOL.white(), Blocks.IRON_CHAIN, CarbonizedBamboo.BLOCK}) takenUp(server, connection, block, tool);
+			}
 			if (Pictures.wanted()) {
 				// The docs' picture: the first level half wired, from the gallery wall, with the lineworker
 				// at the side and the copper still to place in hand. Moved by the server, not by /tp,
@@ -121,31 +128,33 @@ public final class CircuitPlay implements FabricClientGameTest {
 		System.out.println("[conductive-copper test] PASSED CircuitPlay");
 	}
 
-	/** A copper block put down and broken as a player breaks one, holding {@code tool}: one comes back, and only one. */
-	private static void takenUp(TestServerContext server, TestServerConnection connection, ItemStack tool) {
+	/** A block a level hands out put down and broken as a player breaks one, holding {@code tool}: one comes back, and only one. */
+	private static void takenUp(TestServerContext server, TestServerConnection connection, Block block, ItemStack tool) {
+		String of = block.getName().getString();
 		String with = tool.isEmpty() ? "a bare hand" : tool.getItem().toString();
 		server.runOnServer(s -> {
 			ServerPlayer player = connection.getServerPlayer();
 			Room room = ((CircuitPuzzles) Games.game(CircuitPuzzles.ID)).room(Arenas.of(player).id);
-			int before = copper(room, player);
 			Inventory inventory = player.getInventory();
+			if (!inventory.contains(stack -> stack.is(block.asItem()))) inventory.add(new ItemStack(block));
+			int before = held(room, player, block);
 			inventory.setSelectedSlot(8);
 			player.setItemInHand(InteractionHand.MAIN_HAND, tool.copy());
-			inventory.getItem(inventory.findSlotMatchingItem(new ItemStack(Puzzles.fresh()))).shrink(1);
-			room.set(3, 0, 3, Puzzles.fresh());
-			check(copper(room, player) == before - 1, "no copper was taken from the player to put down");
-			check(player.gameMode.destroyBlock(room.at(3, 0, 3)), "copper the player put down does not break for " + with);
-			check(room.get(3, 0, 3).isAir(), "copper broken with " + with + " still stands");
-			check(copper(room, player) == before, "of " + before + " copper, " + copper(room, player) + " is left once one is put down and broken with " + with);
+			inventory.getItem(inventory.findSlotMatchingItem(new ItemStack(block))).shrink(1);
+			room.set(3, 0, 3, block);
+			check(held(room, player, block) == before - 1, "no " + of + " was taken from the player to put down");
+			check(player.gameMode.destroyBlock(room.at(3, 0, 3)), of + " the player put down does not break for " + with);
+			check(room.get(3, 0, 3).isAir(), of + " broken with " + with + " still stands");
+			check(held(room, player, block) == before, "of " + before + " " + of + ", " + held(room, player, block) + " is left once one is put down and broken with " + with);
 			player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 			inventory.setSelectedSlot(0);
 		});
 	}
 
-	/** Copper on the player and lying loose in the room. */
-	private static int copper(Room room, ServerPlayer player) {
-		return player.getInventory().countItem(Puzzles.fresh().asItem()) + room.level().getEntitiesOfClass(ItemEntity.class, room.box().inflate(2)).stream()
-			.filter(item -> item.getItem().is(Puzzles.fresh().asItem())).mapToInt(item -> item.getItem().getCount()).sum();
+	/** How many of a block are on the player and lying loose in the room. */
+	private static int held(Room room, ServerPlayer player, Block block) {
+		return player.getInventory().countItem(block.asItem()) + room.level().getEntitiesOfClass(ItemEntity.class, room.box().inflate(2)).stream()
+			.filter(item -> item.getItem().is(block.asItem())).mapToInt(item -> item.getItem().getCount()).sum();
 	}
 
 	/** The player stood at one place and looking at another, from eye height. */

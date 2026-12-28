@@ -27,6 +27,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.BellBlock;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -52,8 +53,6 @@ public final class CircuitPuzzles implements ArenaGame {
 	/** The gallery spot the player is set down on, in the middle of the south side. */
 	private static final int STAND_EAST = 5;
 	private static final int STAND_SOUTH = 7;
-	/** How far past the room a block the player stacked up out of it still counts as the game's. */
-	private static final int OVER_THE_WALLS = 8;
 
 	static final Setting.Toggle SPARES = new Setting.Toggle(ConductiveCopper.MOD_ID + ":spares", "Spare blocks",
 		"Hand out one more of every block a level gives, so a block put in the wrong place is not the end of it", false);
@@ -79,11 +78,16 @@ public final class CircuitPuzzles implements ArenaGame {
 		});
 	}
 
-	/** Copper and gold drop only for a pickaxe, and a level hands out no more than it needs: taken up with anything else, a block goes back to whoever broke it. */
+	/** Copper and gold drop only for a pickaxe, glass and blue ice for nothing a level hands out, and a level gives no more than it needs: a block that would drop nothing goes back to whoever broke it. */
 	private void handBack(ServerLevel level, Player player, BlockPos pos, BlockState state) {
-		if (player.isCreative() || player.hasCorrectToolForDrops(state)) return;
-		if (states.values().stream().noneMatch(playing -> playing.room.level() == level && playing.room.box().inflate(OVER_THE_WALLS).contains(Vec3.atCenterOf(pos)))) return;
+		if (player.isCreative()) return;
+		if (player.hasCorrectToolForDrops(state) && (!Puzzles.handedOut().contains(state.getBlock()) || dropsItself(level, player, pos, state))) return;
+		if (states.values().stream().noneMatch(playing -> playing.room.level() == level && playing.room.box().inflate(Room.OVER_THE_WALLS).contains(Vec3.atCenterOf(pos)))) return;
 		player.getInventory().placeItemBackInInventory(new ItemStack(state.getBlock()), Prediction.SERVER_ONLY);
+	}
+
+	private static boolean dropsItself(ServerLevel level, Player player, BlockPos pos, BlockState state) {
+		return Block.getDrops(state, level, pos, null, player, player.getMainHandItem()).stream().anyMatch(drop -> drop.is(state.getBlock().asItem()));
 	}
 
 	@Override
@@ -148,6 +152,14 @@ public final class CircuitPuzzles implements ArenaGame {
 		talk(run, state, player);
 	}
 
+	/** Hot copper and fire can kill, and what was carried falls where it happened: alone, the level is built afresh. */
+	@Override
+	public void respawned(GameRun run, ServerPlayer player) {
+		State state = state(run);
+		if (run.alone() && !state.solved) start(run, state.level, false);
+		else ready(run, state, player);
+	}
+
 	@Override
 	public void left(GameRun run, ServerPlayer player) {
 		State state = states.get(run.id());
@@ -160,6 +172,7 @@ public final class CircuitPuzzles implements ArenaGame {
 		if (state.lineworker == null || !state.lineworker.here()) state.lineworker = lineworker(run, state);
 		if (state.solved) return;
 		Puzzles.Puzzle puzzle = puzzle(state.level);
+		puzzle.tend().build(state.room);
 		if (!puzzle.solved().holds(state.room)) {
 			state.heldFor = 0;
 			return;

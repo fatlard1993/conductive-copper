@@ -71,6 +71,16 @@ public final class Overloads {
 		}
 	}
 
+	/** Forgets the heat left in every block inside {@code box}, for metal taken away with its place wanted clean. */
+	public static void forget(Level level, net.minecraft.world.phys.AABB box) {
+		if (!any) return;
+		synchronized (HOT) {
+			Map<BlockPos, Hot> here = HOT.get(level);
+			if (here != null) here.keySet().removeIf(pos -> box.contains(net.minecraft.world.phys.Vec3.atCenterOf(pos)));
+		}
+		Heat.forgetCached();
+	}
+
 	public static void tick(ServerLevel level) {
 		if (!any) return;
 		List<BlockPos> cooled = new ArrayList<>();
