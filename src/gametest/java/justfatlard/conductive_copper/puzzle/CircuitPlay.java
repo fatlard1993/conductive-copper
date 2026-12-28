@@ -5,6 +5,7 @@ import justfatlard.conductive_copper.block.CarbonizedBamboo;
 import justfatlard.pandorical.gametest.Pictures;
 import justfatlard.pandorical.gametest.Smoke;
 import justfatlard.pandorical.npc.Npc;
+import justfatlard.pvp_dimensions.api.GameRun;
 import justfatlard.pvp_dimensions.arena.Arena;
 import justfatlard.pvp_dimensions.arena.Arenas;
 import justfatlard.pvp_dimensions.arena.Games;
@@ -70,7 +71,7 @@ public final class CircuitPlay implements FabricClientGameTest {
 				check(player.blockPosition().closerThan(room.at(5, 0, 7), 2), "the player is at " + player.blockPosition() + ", not in the gallery at " + room.at(5, 0, 7));
 				check(player.getInventory().countItem(Puzzles.fresh().asItem()) == 5, "the player was handed "
 					+ player.getInventory().countItem(Puzzles.fresh().asItem()) + " copper, not the first level's five");
-				check(("Level 1 of " + LEVELS + ": First wire").equals(Goals.status(arena, player.getUUID())), "the scoreboard line is " + Goals.status(arena, player.getUUID()));
+				check(("Level 1 of " + LEVELS + ": First wire. Reaching the lamp: 0").equals(Goals.status(arena, player.getUUID())), "the scoreboard line is " + Goals.status(arena, player.getUUID()));
 
 				BlockPos lever = room.at(2, 0, 3);
 				check(Goals.protectedBlock(arena, lever, player), "the level's lever can be broken");
@@ -119,7 +120,22 @@ public final class CircuitPlay implements FabricClientGameTest {
 				Room room = ((CircuitPuzzles) Games.game(CircuitPuzzles.ID)).room(Arenas.of(player).id);
 				Puzzles.ALL.getFirst().answer().build(room, player);
 			});
+			// The board counts the seconds it has to hold, and says so when the lever goes back before they are up.
+			server.waitFor(s -> {
+				if (!status(connection).endsWith(". Holding: 1 of 2")) return false;
+				room(connection).pull(2, 3);
+				return true;
+			}, 200);
+			server.waitFor(s -> status(connection).endsWith(". Stopped at 1 of 2"), 200);
+			// With the lever off and the last reading gone, then on again: 15 at the lever, and fresh copper loses none of it.
+			server.waitFor(s -> status(connection).endsWith(". Reaching the lamp: 0"), 400);
+			server.runOnServer(s -> {
+				Room room = room(connection);
+				room.pull(2, 3);
+				check(room.reaching(8, 0, 3) == 15, "five fresh copper from a lever bring the lamp " + room.reaching(8, 0, 3) + ", not 15");
+			});
 			server.waitFor(s -> Levels.solved(connection.getServerPlayer(), CircuitPuzzles.ID) == 1, 200);
+			server.runOnServer(s -> check("Solved: First wire".equals(status(connection)), "solved, the scoreboard line is " + status(connection)));
 			quiet(context, connection, "solving the level");
 			hinted(server, connection, "Solved! See Tamsin for the next room");
 
@@ -127,6 +143,15 @@ public final class CircuitPlay implements FabricClientGameTest {
 			clicked(context, server, connection);
 			context.runOnClient(client -> client.gui.screen().onClose());
 			connection.waitForServerboundPackets();
+			server.runOnServer(s -> {
+				GameRun run = Games.runOf(connection.getServerPlayer());
+				CircuitPuzzles game = (CircuitPuzzles) Games.game(CircuitPuzzles.ID);
+				game.next(run, 1);
+				check(status(connection).startsWith("Level 2 "), "after Next level the scoreboard line is " + status(connection));
+				// A second player's press, on the dialog they still have up.
+				game.next(run, 1);
+				check(status(connection).startsWith("Level 2 "), "Next level pressed twice for one level went on to " + status(connection));
+			});
 			server.runOnServer(s -> {
 				ServerPlayer player = connection.getServerPlayer();
 				((CircuitPuzzles) Games.game(CircuitPuzzles.ID)).begin(Games.runOf(player));
@@ -138,14 +163,41 @@ public final class CircuitPlay implements FabricClientGameTest {
 
 			server.runOnServer(s -> {
 				ServerPlayer player = connection.getServerPlayer();
-				Arena arena = Arenas.of(player);
-				check("Solved: First wire".equals(Goals.status(arena, player.getUUID())), "solved, the scoreboard line is " + Goals.status(arena, player.getUUID()));
-				Travel.goHome(player, arena, Travel.Why.COMMAND);
+				GameRun run = Games.runOf(player);
+				CircuitPuzzles game = (CircuitPuzzles) Games.game(CircuitPuzzles.ID);
+				Room room = room(connection);
+
+				// Arriving again with three of the five left standing, as somebody back after leaving does.
+				room.row(3, 5, 0, 3, Puzzles.fresh());
+				game.joined(run, player);
+				check(held(room, player, Puzzles.fresh()) == 2, "back with three copper standing, the player was handed " + held(room, player, Puzzles.fresh()) + ", not two");
+				check(player.getInventory().contains(stack -> stack.is(Items.IRON_PICKAXE)), "back, the player has no pickaxe");
+
+				// Start over moves nobody who can stay.
+				BlockPos corner = room.at(3, 0, 5);
+				player.snapTo(Vec3.atBottomCenterOf(corner));
+				game.again(run, 1);
+				check(player.blockPosition().equals(corner), "started over, the player was moved from " + corner + " to " + player.blockPosition());
+				check(held(room, player, Puzzles.fresh()) == 5, "started over, the player has " + held(room, player, Puzzles.fresh()) + " copper, not five");
+				player.snapTo(Vec3.atBottomCenterOf(room.at(8, 0, 3)));
+				game.again(run, 1);
+				check(player.blockPosition().closerThan(room.at(5, 0, 7), 2), "started over standing in the lamp, the player was left there");
+				Travel.goHome(player, Arenas.of(player), Travel.Why.COMMAND);
 			});
 			server.waitFor(s -> Arenas.demos(s).isEmpty(), 200);
 		}
 		context.waitTicks(10);
 		System.out.println("[conductive-copper test] PASSED CircuitPlay");
+	}
+
+	private static Room room(TestServerConnection connection) {
+		return ((CircuitPuzzles) Games.game(CircuitPuzzles.ID)).room(Arenas.of(connection.getServerPlayer()).id);
+	}
+
+	/** The scoreboard line the player has now. */
+	private static String status(TestServerConnection connection) {
+		ServerPlayer player = connection.getServerPlayer();
+		return String.valueOf(Goals.status(Arenas.of(player), player.getUUID()));
 	}
 
 	/** No dialog up a second later: the lineworker never speaks first. */

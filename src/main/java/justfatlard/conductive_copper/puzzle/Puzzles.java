@@ -67,21 +67,57 @@ final class Puzzles {
 	 *                 turning, heat felt at once rather than in minutes, water a player's block pushed out
 	 *                 put back. It works from what stands in the room, so it goes on after a restart
 	 * @param settles  the most seconds the answer takes to come true, for the tests to wait
+	 * @param gauge    the lamp, bulb or bell the player is told the strength arriving at, or null where it
+	 *                 would give the answer away or say nothing of what is wrong
 	 */
 	record Puzzle(String name, String goal, String task, List<String> hints, int hold, Kit kit, Build build, Answer answer,
-			@Nullable Answer nearMiss, Check solved, @Nullable String needs, Build tend, int settles) {
+			@Nullable Answer nearMiss, Check solved, @Nullable String needs, Build tend, int settles, @Nullable Gauge gauge) {
 		Puzzle(String name, String goal, String task, List<String> hints, int hold, Kit kit, Build build, Answer answer,
 				@Nullable Answer nearMiss, Check solved, @Nullable String needs) {
-			this(name, goal, task, hints, hold, kit, build, answer, nearMiss, solved, needs, room -> {}, 3);
+			this(name, goal, task, hints, hold, kit, build, answer, nearMiss, solved, needs, room -> {}, 3, null);
 		}
 
 		Puzzle tended(Build tend) {
-			return new Puzzle(name, goal, task, hints, hold, kit, build, answer, nearMiss, solved, needs, tend, settles);
+			return new Puzzle(name, goal, task, hints, hold, kit, build, answer, nearMiss, solved, needs, tend, settles, gauge);
 		}
 
 		Puzzle settling(int seconds) {
-			return new Puzzle(name, goal, task, hints, hold, kit, build, answer, nearMiss, solved, needs, tend, seconds);
+			return new Puzzle(name, goal, task, hints, hold, kit, build, answer, nearMiss, solved, needs, tend, seconds, gauge);
 		}
+
+		Puzzle read(String what, int east, int up, int south) {
+			return new Puzzle(name, goal, task, hints, hold, kit, build, answer, nearMiss, solved, needs, tend, settles, new Gauge(what, east, up, south));
+		}
+	}
+
+	/** Something in a room that a signal is meant to reach: "lamp", and where it is. */
+	record Gauge(String what, int east, int up, int south) {}
+
+	/** A run of levels about one thing, from the level called {@code first} to the next chapter's. */
+	record Chapter(String name, String first) {}
+
+	static final List<Chapter> CHAPTERS = List.of(
+		new Chapter("First wires", "First wire"),
+		new Chapter("Old copper", "Weathered"),
+		new Chapter("Coils and callers", "The kick"),
+		new Chapter("Capacitors", "Hold that light"),
+		new Chapter("Quartz", "The doormat"),
+		new Chapter("Water", "Mind the gap"),
+		new Chapter("Heat and cold", "Chill the line"),
+		new Chapter("Light", "Make a light"),
+		new Chapter("High voltage", "The booster"),
+		new Chapter("The kitchen", "The ice box"));
+
+	/** The name of the chapter a level is in. */
+	static String chapter(Puzzle puzzle) {
+		String chapter = CHAPTERS.getFirst().name();
+		for (Puzzle each : ALL) {
+			for (Chapter starts : CHAPTERS) {
+				if (starts.first().equals(each.name())) chapter = starts.name();
+			}
+			if (each == puzzle) break;
+		}
+		return chapter;
 	}
 
 	private static final String PLAYER_DETECTOR = "player-detector-justfatlard";
@@ -108,7 +144,7 @@ final class Puzzles {
 				room.row(3, 6, 0, 3, fresh());
 				room.pull(2, 3);
 			},
-			room -> room.lit(8, 0, 3), null),
+			room -> room.lit(8, 0, 3), null).read("lamp", 8, 0, 3),
 
 		new Puzzle("The iron door",
 			"Open the iron door with the lever",
@@ -156,7 +192,7 @@ final class Puzzles {
 				for (int up = 1; up <= 2; up++) room.set(5, up, 1, fresh());
 				room.pull(5, 4);
 			},
-			room -> room.lit(5, 3, 0), null),
+			room -> room.lit(5, 3, 0), null).read("lamp", 5, 3, 0),
 
 		new Puzzle("Ring the bell",
 			"Ring the bell with the button",
@@ -181,7 +217,7 @@ final class Puzzles {
 				room.row(3, 7, 0, 2, fresh());
 				room.press(2, 1, 3);
 			},
-			room -> room.ringing(8, 2), null),
+			room -> room.ringing(8, 2), null).read("bell", 8, 0, 2),
 
 		new Puzzle("Weathered",
 			"Get enough signal to the lamp",
@@ -205,7 +241,7 @@ final class Puzzles {
 				room.row(2, 9, 0, 3, Blocks.COPPER_BLOCK.waxed().weathered());
 				room.pull(0, 3);
 			},
-			room -> room.lit(Room.WIDTH - 1, 0, 3), null),
+			room -> room.lit(Room.WIDTH - 1, 0, 3), null).read("lamp", Room.WIDTH - 1, 0, 3),
 
 		new Puzzle("Scrape it",
 			"Light the lamp down the old line",
@@ -228,7 +264,7 @@ final class Puzzles {
 				room.row(3, 5, 0, 3, Blocks.COPPER_BLOCK.weathering().weathered());
 				room.pull(2, 3);
 			},
-			room -> room.lit(9, 0, 3), null),
+			room -> room.lit(9, 0, 3), null).read("lamp", 9, 0, 3),
 
 		new Puzzle("Over the top",
 			"Light the lamp behind the glass",
@@ -252,7 +288,7 @@ final class Puzzles {
 				overTheTop(room, 1);
 				room.pull(5, 5);
 			},
-			room -> room.lit(5, 0, 2), null),
+			room -> room.lit(5, 0, 2), null).read("lamp", 5, 0, 2),
 
 		new Puzzle("The loft door",
 			"Open the iron door up on the ledge",
@@ -305,7 +341,7 @@ final class Puzzles {
 				coil(room, 2, 0, 3, 4);
 				room.press(0, 1, 5);
 			},
-			room -> room.bulbLit(10, 0, 4), null),
+			room -> room.bulbLit(10, 0, 4), null).read("bulb", 10, 0, 4),
 
 		new Puzzle("Step it up",
 			"Light the bulb up on the ledge",
@@ -332,7 +368,7 @@ final class Puzzles {
 				coil(room, 2, 2, 2, 4);
 				room.pull(0, 4);
 			},
-			room -> room.bulbLit(10, 2, 4), null),
+			room -> room.bulbLit(10, 2, 4), null).read("bulb", 10, 2, 4),
 
 		new Puzzle("Only for you",
 			"Make the door open when you stand there",
@@ -385,7 +421,7 @@ final class Puzzles {
 				room.row(4, 6, 0, 3, fresh());
 				room.press(3, 0, 4);
 			},
-			room -> room.lit(7, 0, 3) && !room.powered(3, 0, 4), null),
+			room -> room.lit(7, 0, 3) && !room.powered(3, 0, 4), null).read("lamp", 7, 0, 3),
 
 		new Puzzle("The mill",
 			"Keep the lamp lit while the lever rests",
@@ -409,7 +445,7 @@ final class Puzzles {
 				room.row(3, 5, 0, 3, fresh());
 				room.set(4, 0, 3, Blocks.WOOL.white());
 			},
-			room -> room.lit(10, 0, 3), null)
+			room -> room.lit(10, 0, 3), null).read("lamp", 10, 0, 3)
 			.tended(room -> room.work(1, 3, milling(room))).settling(30),
 
 		new Puzzle("The doormat",
@@ -433,7 +469,7 @@ final class Puzzles {
 				doormat(room);
 				Quartz.squeeze(room.level(), room.at(2, 0, 5), Quartz.LIGHT);
 			},
-			room -> room.is(2, 0, 5, Blocks.QUARTZ_BLOCK) && room.ringing(8, 3), null),
+			room -> room.is(2, 0, 5, Blocks.QUARTZ_BLOCK) && room.ringing(8, 3), null).read("bell", 8, 0, 3),
 
 		new Puzzle("Every second",
 			"Make the bell keep ringing by itself",
@@ -475,7 +511,7 @@ final class Puzzles {
 				porch(room, Blocks.GLAZED_TERRACOTTA.yellow());
 				room.step(3, 0, 4, player);
 			},
-			room -> room.is(3, 0, 4, Blocks.QUARTZ_BLOCK) && room.lit(7, 0, 4) && !room.stoodOn(3, 0, 4), null),
+			room -> room.is(3, 0, 4, Blocks.QUARTZ_BLOCK) && room.lit(7, 0, 4) && !room.stoodOn(3, 0, 4), null).read("lamp", 7, 0, 4),
 
 		// --- Water, and what is in it ---
 
@@ -500,7 +536,7 @@ final class Puzzles {
 				room.set(5, 0, 3, Blocks.WATER);
 			},
 			(room, player) -> room.set(4, 0, 3, Blocks.WATER),
-			room -> room.lit(9, 0, 3), null)
+			room -> room.lit(9, 0, 3), null).read("lamp", 9, 0, 3)
 			.tended(Room::refill),
 
 		new Puzzle("Sulfur water",
@@ -528,7 +564,7 @@ final class Puzzles {
 				room.row(3, 5, 1, 2, Blocks.POTENT_SULFUR);
 				room.pull(1, 3);
 			},
-			room -> room.lit(9, 0, 3), null)
+			room -> room.lit(9, 0, 3), null).read("lamp", 9, 0, 3)
 			.tended(room -> room.spring(3, 7, 0, 3)),
 
 		new Puzzle("The first battery",
@@ -556,7 +592,7 @@ final class Puzzles {
 				room.set(4, 1, 3, upright(Blocks.IRON_CHAIN));
 				room.row(5, 8, 0, 3, fresh());
 			},
-			room -> room.lit(9, 0, 3), null)
+			room -> room.lit(9, 0, 3), null).read("lamp", 9, 0, 3)
 			.tended(room -> {
 				room.spring(3, 3, 0, 3);
 				// A cell eats its iron, about a chain a day.
@@ -590,7 +626,7 @@ final class Puzzles {
 				room.set(1, 0, 4, Blocks.BLUE_ICE);
 				room.pull(0, 5);
 			},
-			room -> room.lit(7, 0, 2), null),
+			room -> room.lit(7, 0, 2), null).read("lamp", 7, 0, 2),
 
 		new Puzzle("Thaw",
 			"Melt the ice, then light the lamp",
@@ -623,7 +659,7 @@ final class Puzzles {
 				room.row(5, 7, 0, 4, Blocks.IRON_BLOCK);
 				room.pull(1, 2);
 			},
-			room -> room.lit(8, 0, 2), null)
+			room -> room.lit(8, 0, 2), null).read("lamp", 8, 0, 2)
 			.tended(room -> room.feelHeat(5, 0, 2)),
 
 		new Puzzle("No lever",
@@ -647,11 +683,11 @@ final class Puzzles {
 				room.set(7, 0, 3, Blocks.AIR);
 				room.set(4, 1, 3, fresh());
 			},
-			room -> room.lit(2, 0, 3), null),
+			room -> room.lit(2, 0, 3), null).read("lamp", 2, 0, 3),
 
 		new Puzzle("Light the brazier",
 			"Light the coal, but not the wool",
-			"Set the coal alight with nothing but hot copper from the lava. There's a bale of wool in the way, and it had better not catch. Hot copper burns feet too, so sneak over it or go round.",
+			"Set the coal alight with hot copper from the lava. There's a bale of wool in the way, and it had better not catch. Hot copper burns feet too, so sneak over it or go round.",
 			List.of(
 				"Hot metal sets fire to what it touches: coal, and wool just as well.",
 				"The lava gives 15 and each copper block loses 1. It takes 8 to start a fire, so eight blocks is as far as it goes.",
@@ -707,7 +743,7 @@ final class Puzzles {
 
 		new Puzzle("Not too bright",
 			"Match the lamp by the east wall",
-			"The lamp by the east wall is just right. Make yours glow exactly as bright, no more and no less. The redstone dust along the back is a gauge: it should light as far as the post. There are four gaps to fill, and you have five blocks.",
+			"Make your lamp glow exactly as bright as the one by the east wall. The dust along the back is a gauge: it should light as far as the post. There are four gaps and five blocks.",
 			List.of(
 				"This lamp glows as brightly as the signal it gets. Each stage of weathering costs the signal 1 more: fresh takes nothing, then 1, 2 and 3.",
 				"The dust shows what's left, one glowing piece for each. The post is at the seventh, so the four blocks between them have to take 8 of the lever's 15.",
@@ -767,13 +803,13 @@ final class Puzzles {
 				room.row(5, 6, 0, 4, fresh());
 				room.pull(1, 3);
 			},
-			room -> room.lit(8, 0, 3), null),
+			room -> room.lit(8, 0, 3), null).read("lamp", 8, 0, 3),
 
 		// --- High voltage and lightning ---
 
 		new Puzzle("The booster",
 			"Get the coil's kick to the bulb",
-			"Somebody put a repeater in this line to boost it, and now the coil's kick never reaches the bulb. The kick is 19 and the line takes 18, so it ought to. Fix it, then press the button.",
+			"Somebody put a repeater in this line, and now the coil's kick never reaches the bulb. The kick is 19 and the line takes 18, so it ought to. Fix it, then press the button.",
 			List.of(
 				"Copper can carry up to 31, but redstone knows nothing past 15. Whatever goes through a repeater comes out as 15 at the most.",
 				"The kick reaches the repeater as 16 and leaves it as 15, and the last five blocks take 15. It has to stay in copper the whole way.",
@@ -798,11 +834,11 @@ final class Puzzles {
 				room.row(5, 6, 0, 3, fresh());
 				room.press(0, 1, 5);
 			},
-			room -> room.bulbLit(10, 0, 3), null),
+			room -> room.bulbLit(10, 0, 3), null).read("bulb", 10, 0, 3),
 
 		new Puzzle("The electric fence",
 			"Make the bell ring once a second",
-			"Make the fence bite once a second by itself. It takes 15 to get round it, so when the bell at the far end keeps ringing you have more than redstone on the wire. The frog will tell you as well. It doesn't mind, frogs never get hurt by it.",
+			"Make the fence bite once a second by itself. It takes 15 to get round it, so only more than redstone can keep the bell ringing. The frog will twitch too, but it never gets hurt.",
 			List.of(
 				"A real fence isn't live all the time. It's a coil, switched on and off, and each time it's cut off it kicks.",
 				"Feed the coil from something that comes and goes: chiseled quartz beside power gives a pulse every second. The redstone block on its own never lets go, so the coil never kicks.",
@@ -830,12 +866,12 @@ final class Puzzles {
 				room.set(2, 0, 4, fresh());
 				coil(room, 4, 0, 1, 4);
 			},
-			room -> room.tolling(8, 0, 1), null)
+			room -> room.tolling(8, 0, 1), null).read("bell", 8, 0, 1)
 			.settling(5),
 
 		new Puzzle("Down to earth",
 			"Save the chain from the lightning",
-			"There's a storm right overhead, and the lever calls it down on the rod. Each strike blows the iron chain and puts the lamp out. Give the lightning a better way to go, then call it down.",
+			"The lever calls a storm down on the rod. Each strike blows the iron chain and puts the lamp out. Give the lightning a better way to go, then stand clear and call it down.",
 			List.of(
 				"Lightning wants the earth, and mud is earth. If the line gets there, the strike goes with it and leaves everything else alone.",
 				"Three copper blocks won't quite reach the mud. They don't have to: a signal can't cross air, but lightning jumps one block of it.",

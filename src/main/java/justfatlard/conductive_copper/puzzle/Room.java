@@ -218,6 +218,19 @@ record Room(ServerLevel level, BlockPos origin) {
 		return level.getBlockEntity(at(east, up, south)) instanceof BellBlockEntity bell && bell.shaking && bell.ticks < 25;
 	}
 
+	/** The strongest signal arriving at the block there, from the metal touching it or anything else beside it. */
+	int reaching(int east, int up, int south) {
+		BlockPos pos = at(east, up, south);
+		if (!ConductiveCopper.loadedAround(level, pos)) return 0;
+		int strongest = level.getBestNeighborSignal(pos);
+		for (Direction dir : Direction.values()) {
+			BlockPos beside = pos.relative(dir);
+			// Redstone hears 15 at most, so only the metal itself says what a kick brought.
+			if (ConductiveCopper.isConductor(level.getBlockState(beside))) strongest = Math.max(strongest, ConductiveCopper.signalAt(level, beside));
+		}
+		return strongest;
+	}
+
 	/** How bright a filament there glows, 0 to 15, or 0 where there is none. */
 	int glow(int east, int up, int south) {
 		BlockState state = get(east, up, south);
@@ -346,6 +359,35 @@ record Room(ServerLevel level, BlockPos origin) {
 		bolt.setVisualOnly(true);
 		level.addFreshEntity(bolt);
 		return true;
+	}
+
+	/** How many of something players have here: held, lying about, or standing where the level built nothing. */
+	int present(Predicate<ItemStack> item, Predicate<BlockState> block, Set<Long> built) {
+		int found = 0;
+		for (Player player : players()) {
+			for (ItemStack stack : player.getInventory()) {
+				if (item.test(stack)) found += stack.getCount();
+			}
+			if (item.test(player.containerMenu.getCarried())) found += player.containerMenu.getCarried().getCount();
+		}
+		for (ItemEntity lying : level.getEntitiesOfClass(ItemEntity.class, reach(), entity -> item.test(entity.getItem()))) found += lying.getItem().getCount();
+		for (BlockPos pos : BlockPos.betweenClosed(at(-1 - OVER_THE_WALLS, -1, -1 - OVER_THE_WALLS), at(WIDTH + OVER_THE_WALLS, HEIGHT + OVER_THE_WALLS, DEPTH + OVER_THE_WALLS))) {
+			if (ConductiveCopper.loaded(level, pos) && block.test(level.getBlockState(pos)) && !built.contains(pos.asLong())) found++;
+		}
+		return found;
+	}
+
+	/** Whether a player can stay where they are in a room just built round them: with a floor to stand on and a way out, in no block, water or fire, and on nothing hot. */
+	boolean safe(Player player) {
+		AABB body = player.getBoundingBox();
+		if (!level.noCollision(player, body) || level.noCollision(player, body.move(0, -0.6, 0))) return false;
+		if (level.getBlockStates(body.inflate(0.3)).anyMatch(state -> state.is(BlockTags.FIRE) || !state.getFluidState().isEmpty())) return false;
+		BlockPos on = player.getOnPos();
+		if (level.getBlockState(on).is(Blocks.MAGMA_BLOCK) || Heat.at(level, on) >= Heat.HOT) return false;
+		for (Direction dir : Direction.Plane.HORIZONTAL) {
+			if (level.noCollision(player, body.move(dir.getStepX(), 0, dir.getStepZ()))) return true;
+		}
+		return false;
 	}
 
 	private List<Player> players() {
