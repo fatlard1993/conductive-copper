@@ -18,7 +18,7 @@ The built jar will be in `build/libs/`.
 
 | File | What it is |
 |---|---|
-| `puzzle/CircuitPuzzles` | the circuit puzzles, a game of PvP Dimensions declared as its `pvp-dimensions-game` entrypoint and so loaded only beside it: each level built, checked once a second, what the player may break, the lineworker's talk and hints |
+| `puzzle/CircuitPuzzles` | the circuit puzzles, a game of PvP Dimensions declared as its `pvp-dimensions-game` entrypoint and so loaded only beside it: each level built, checked once a second, what the player may break, the goal line on the corner board, the lineworker's talk and hints |
 | `puzzle/Puzzles`, `puzzle/Room` | the levels, each with its task, hints, kit, answer, near miss and check, and what its room does of itself once a second; the room they are built in, swept bare between levels |
 
 ## Testing

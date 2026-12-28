@@ -34,9 +34,9 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Circuit puzzles: a room for each level with something in it to light, open or ring, and a few
- * blocks of copper, gold and tools handed out to wire it with. A lineworker stands in the gallery to
- * say what each level wants, give hints one at a time, start a level over, and send the player on
- * once it is solved.
+ * blocks of copper, gold and tools handed out to wire it with. What to do is one short line on the
+ * screen. A lineworker stands in the gallery with the rest for whoever clicks her, and never speaks
+ * first: the whole job, hints one at a time, the level started over, and the way on once it is solved.
  *
  * <p>A game of PvP Dimensions, loaded only where that mod is, by its {@code pvp-dimensions-game}
  * entrypoint. Played alone with {@code /pvp play}, it goes on from level to level in one arena; a
@@ -46,6 +46,10 @@ import org.jspecify.annotations.Nullable;
 public final class CircuitPuzzles implements ArenaGame {
 	public static final String ID = ConductiveCopper.MOD_ID + ":circuit_puzzles";
 	private static final String LINEWORKER = "Lineworker Tamsin";
+	/** Ends the goal line until the player has met her. */
+	static final String HELP = ". Tamsin can help";
+	/** The most of a line the corner board has room for. */
+	static final int HINT_LENGTH = 60;
 	private static final String LEVEL = "conductive_copper.level";
 	private static final String SOLVED = "conductive_copper.solved";
 	private static final String ROOM = "conductive_copper.room";
@@ -67,6 +71,8 @@ public final class CircuitPuzzles implements ArenaGame {
 		final Set<Long> fixed = new HashSet<>();
 		GameRun.@Nullable Guide lineworker;
 		final Map<UUID, Integer> hintsShown = new HashMap<>();
+		/** Who has clicked the lineworker in this run. */
+		final Set<UUID> met = new HashSet<>();
 	}
 
 	private final Map<String, State> states = new HashMap<>();
@@ -142,28 +148,28 @@ public final class CircuitPuzzles implements ArenaGame {
 
 	@Override
 	public void begin(GameRun run) {
-		start(run, Math.max(1, run.firstLevel()), false);
+		start(run, Math.max(1, run.firstLevel()));
 	}
 
 	@Override
 	public void joined(GameRun run, ServerPlayer player) {
-		State state = state(run);
-		ready(run, state, player);
-		talk(run, state, player);
+		ready(run, state(run), player);
 	}
 
 	/** Hot copper and fire can kill, and what was carried falls where it happened: alone, the level is built afresh. */
 	@Override
 	public void respawned(GameRun run, ServerPlayer player) {
 		State state = state(run);
-		if (run.alone() && !state.solved) start(run, state.level, false);
+		if (run.alone() && !state.solved) start(run, state.level);
 		else ready(run, state, player);
 	}
 
 	@Override
 	public void left(GameRun run, ServerPlayer player) {
 		State state = states.get(run.id());
-		if (state != null) state.hintsShown.remove(player.getUUID());
+		if (state == null) return;
+		state.hintsShown.remove(player.getUUID());
+		state.met.remove(player.getUUID());
 	}
 
 	@Override
@@ -204,6 +210,19 @@ public final class CircuitPuzzles implements ArenaGame {
 		return (state.solved ? "Solved: " : "Level " + state.level + " of " + levels() + ": ") + puzzle(state.level).name();
 	}
 
+	// No @Override: PvP Dimensions before this line existed has no hint() to override, and the game runs there too.
+	public @Nullable String hint(GameRun run, ServerPlayer player) {
+		State state = state(run);
+		if (state.solved) return state.level >= levels() ? "Solved! That was the last room" : "Solved! See Tamsin for the next room";
+		return puzzle(state.level).goal() + (state.met.contains(player.getUUID()) ? "" : HELP);
+	}
+
+	/** The hint line once over the hotbar, for where the corner board does not keep it. */
+	private void say(GameRun run, ServerPlayer player) {
+		String hint = hint(run, player);
+		if (hint != null) player.sendOverlayMessage(Component.literal(hint));
+	}
+
 	@Override
 	public void end(GameRun run) {
 		states.remove(run.id());
@@ -240,8 +259,8 @@ public final class CircuitPuzzles implements ArenaGame {
 		return middle;
 	}
 
-	/** The room swept and built for this level, everyone inside handed what it needs and told what it wants. */
-	private void start(GameRun run, int level, boolean talk) {
+	/** The room swept and built for this level, everyone inside handed what it needs. */
+	private void start(GameRun run, int level) {
 		State state = state(run);
 		state.level = level;
 		state.solved = false;
@@ -255,17 +274,15 @@ public final class CircuitPuzzles implements ArenaGame {
 		state.fixed.addAll(state.room.standing());
 		run.data().putLongArray(FIXED, state.fixed.stream().mapToLong(Long::longValue).toArray());
 		if (state.lineworker == null || !state.lineworker.here()) state.lineworker = lineworker(run, state);
-		for (ServerPlayer player : run.players()) {
-			ready(run, state, player);
-			if (talk) talk(run, state, player);
-		}
+		for (ServerPlayer player : run.players()) ready(run, state, player);
 	}
 
-	/** Set down in the gallery, with what the level hands out and a pickaxe to take back what they put down. */
+	/** Set down in the gallery, told the goal, with what the level hands out and a pickaxe to take back what they put down. */
 	private void ready(GameRun run, State state, ServerPlayer player) {
 		BlockPos stand = state.room.at(STAND_EAST, 0, STAND_SOUTH);
 		player.teleportTo(run.level(), stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, java.util.Set.of(), 180F, 0F, true);
 		player.getInventory().clearContent();
+		say(run, player);
 		if (state.solved) return;
 		boolean spares = run.toggle(SPARES);
 		for (ItemStack stack : puzzle(state.level).kit().items()) {
@@ -283,7 +300,7 @@ public final class CircuitPuzzles implements ArenaGame {
 		for (ServerPlayer player : run.players()) {
 			run.solve(player, state.level);
 			player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1F, 1F);
-			talk(run, state, player);
+			say(run, player);
 		}
 		if (!run.alone() && state.level >= levels()) run.winTogether("every room wired");
 	}
@@ -291,10 +308,14 @@ public final class CircuitPuzzles implements ArenaGame {
 	// --- The lineworker ---
 
 	private GameRun.Guide lineworker(GameRun run, State state) {
-		return run.guide(LINEWORKER, "minecraft:villager", state.room.at(1, 0, STAND_SOUTH), 180F, player -> talk(run, state(run), player));
+		return run.guide(LINEWORKER, "minecraft:villager", state.room.at(1, 0, STAND_SOUTH), 180F, player -> {
+			State now = state(run);
+			now.met.add(player.getUUID());
+			talk(run, now, player);
+		});
 	}
 
-	/** What the lineworker says when clicked or arrived at: the job, or well done. */
+	/** What the lineworker says when clicked, and only then: the job, or well done. */
 	private void talk(GameRun run, State state, ServerPlayer player) {
 		GameRun.Guide lineworker = state.lineworker;
 		if (lineworker == null || !lineworker.here()) return;
@@ -306,7 +327,7 @@ public final class CircuitPuzzles implements ArenaGame {
 			List<String> choices = last ? List.of("Levels", "Leave") : List.of("Next level", "Stay a while", "Leave");
 			lineworker.say(player, text, choices, (who, choice) -> {
 				switch (choices.get(choice)) {
-					case "Next level" -> start(run, state.level + 1, true);
+					case "Next level" -> start(run, state.level + 1);
 					case "Levels" -> levels(run, who);
 					case "Leave" -> leave(who);
 					default -> { }
@@ -323,11 +344,8 @@ public final class CircuitPuzzles implements ArenaGame {
 		choices.add("Leave");
 		lineworker.say(player, text, choices, (who, choice) -> {
 			switch (choice) {
-				case 0 -> hint(run, state, who);
-				case 1 -> {
-					start(run, state.level, false);
-					talk(run, state, who);
-				}
+				case 0 -> nextHint(run, state, who);
+				case 1 -> start(run, state.level);
 				case 2 -> levels(run, who);
 				case 3 -> leave(who);
 				default -> { }
@@ -336,7 +354,7 @@ public final class CircuitPuzzles implements ArenaGame {
 	}
 
 	/** The next hint, the last of which is the answer. */
-	private void hint(GameRun run, State state, ServerPlayer player) {
+	private void nextHint(GameRun run, State state, ServerPlayer player) {
 		GameRun.Guide lineworker = state.lineworker;
 		if (lineworker == null) return;
 		List<String> hints = puzzle(state.level).hints();
@@ -344,7 +362,7 @@ public final class CircuitPuzzles implements ArenaGame {
 		state.hintsShown.put(player.getUUID(), shown);
 		List<String> choices = shown < hints.size() ? List.of("Another hint", "Thanks") : List.of("Thanks");
 		lineworker.say(player, hints.get(shown - 1), choices, (who, choice) -> {
-			if (choice == 0 && shown < hints.size()) hint(run, state, who);
+			if (choice == 0 && shown < hints.size()) nextHint(run, state, who);
 		});
 	}
 
@@ -358,7 +376,7 @@ public final class CircuitPuzzles implements ArenaGame {
 		List<String> choices = new ArrayList<>();
 		for (int level = 1; level <= open; level++) choices.add(levelName(level));
 		lineworker.say(player, "Which room? You've solved " + solved + " of " + levels() + ".", choices,
-			(who, choice) -> start(run, choice + 1, true));
+			(who, choice) -> start(run, choice + 1));
 	}
 
 	private static void leave(ServerPlayer player) {

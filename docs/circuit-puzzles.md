@@ -6,7 +6,7 @@ With [PvP Dimensions](https://github.com/fatlard1993/pvp-dimensions) on the serv
 
 `/pvp play conductive_copper:circuit_puzzles`, or **Play Circuit puzzles** on this mod's page in the mod menu, starts the next level you haven't solved, in a room of your own. Your own things are kept safe until you leave.
 
-**Lineworker Tamsin** stands at the side of the room, says what the level wants, and clicked again gives hints one at a time: the idea, then a nudge, then the answer. She can start the level over, take you to any level you've solved or the one after, and send you on once it's done.
+The job is one short line on your screen. **Lineworker Tamsin** stands at the side of the room for when you want more than that. She never speaks first: click her and she says exactly what the level wants, and gives hints one at a time: the idea, then a nudge, then the answer. She can start the level over, take you to any level you've solved or the one after, and send you on once it's done.
 
 You build by hand. Each level hands you the blocks it needs, now and then with one to leave out, and an iron pickaxe to take back any you put in the wrong place. Break one of yours with anything else, or with your bare hand, and it comes straight back to you. The room itself, and everything the level built in it, can't be broken. A bell has to be rung by your circuit, not your hand. A level counts once what it asks for has held for a couple of seconds, or for as long as the lineworker says; a bell, once it rings.
 

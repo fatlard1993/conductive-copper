@@ -4,6 +4,7 @@ import java.util.Set;
 import justfatlard.conductive_copper.block.CarbonizedBamboo;
 import justfatlard.pandorical.gametest.Pictures;
 import justfatlard.pandorical.gametest.Smoke;
+import justfatlard.pandorical.npc.Npc;
 import justfatlard.pvp_dimensions.arena.Arena;
 import justfatlard.pvp_dimensions.arena.Arenas;
 import justfatlard.pvp_dimensions.arena.Games;
@@ -20,6 +21,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -54,6 +56,9 @@ public final class CircuitPlay implements FabricClientGameTest {
 			server.waitFor(s -> Visit.of(connection.getServerPlayer()) != null, 2400);
 			// Set down, then taken to the gallery and handed the kit as the game hears the arrival.
 			server.waitFor(s -> connection.getServerPlayer().getInventory().contains(stack -> stack.is(Items.IRON_PICKAXE)), 200);
+
+			quiet(context, connection, "arriving");
+			hinted(server, connection, "Join the lever to the lamp. Tamsin can help");
 
 			server.runOnServer(s -> {
 				ServerPlayer player = connection.getServerPlayer();
@@ -115,6 +120,21 @@ public final class CircuitPlay implements FabricClientGameTest {
 				Puzzles.ALL.getFirst().answer().build(room, player);
 			});
 			server.waitFor(s -> Levels.solved(connection.getServerPlayer(), CircuitPuzzles.ID) == 1, 200);
+			quiet(context, connection, "solving the level");
+			hinted(server, connection, "Solved! See Tamsin for the next room");
+
+			// She speaks when clicked, solved or not.
+			clicked(context, server, connection);
+			context.runOnClient(client -> client.gui.screen().onClose());
+			connection.waitForServerboundPackets();
+			server.runOnServer(s -> {
+				ServerPlayer player = connection.getServerPlayer();
+				((CircuitPuzzles) Games.game(CircuitPuzzles.ID)).begin(Games.runOf(player));
+			});
+			quiet(context, connection, "a level starting");
+			hinted(server, connection, "Join the lever to the lamp");
+			clicked(context, server, connection);
+			context.runOnClient(client -> client.gui.screen().onClose());
 
 			server.runOnServer(s -> {
 				ServerPlayer player = connection.getServerPlayer();
@@ -126,6 +146,34 @@ public final class CircuitPlay implements FabricClientGameTest {
 		}
 		context.waitTicks(10);
 		System.out.println("[conductive-copper test] PASSED CircuitPlay");
+	}
+
+	/** No dialog up a second later: the lineworker never speaks first. */
+	private static void quiet(ClientGameTestContext context, TestServerConnection connection, String after) {
+		context.waitTicks(20);
+		connection.waitForClientboundPackets();
+		String open = context.computeOnClient(client -> client.gui.screen() == null ? null : client.gui.screen().getClass().getSimpleName());
+		check(open == null, "after " + after + " a screen is open that nobody asked for: " + open);
+	}
+
+	private static void hinted(TestServerContext server, TestServerConnection connection, String line) {
+		server.runOnServer(s -> {
+			ServerPlayer player = connection.getServerPlayer();
+			String hint = ((CircuitPuzzles) Games.game(CircuitPuzzles.ID)).hint(Games.runOf(player), player);
+			check(line.equals(hint), "the hint line is \"" + hint + "\", not \"" + line + "\"");
+		});
+	}
+
+	/** The lineworker clicked, and her dialog up. */
+	private static void clicked(ClientGameTestContext context, TestServerContext server, TestServerConnection connection) {
+		server.runOnServer(s -> {
+			ServerPlayer player = connection.getServerPlayer();
+			Room room = ((CircuitPuzzles) Games.game(CircuitPuzzles.ID)).room(Arenas.of(player).id);
+			Entity lineworker = room.level().getEntitiesOfClass(Entity.class, room.box(), entity -> entity instanceof Npc).stream().findFirst().orElse(null);
+			check(lineworker != null, "there is no lineworker in the room");
+			lineworker.interact(player, InteractionHand.MAIN_HAND, lineworker.position());
+		});
+		context.waitFor(client -> client.gui.screen() != null, 100);
 	}
 
 	/** A block a level hands out put down and broken as a player breaks one, holding {@code tool}: one comes back, and only one. */

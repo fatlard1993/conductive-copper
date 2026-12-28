@@ -55,7 +55,8 @@ final class Puzzles {
 	/**
 	 * One level.
 	 *
-	 * @param task     what the lineworker asks for, on arriving
+	 * @param goal     what to do, never how, kept in the corner of the screen: a few words, with no full stop
+	 * @param task     what the lineworker asks for, when clicked
 	 * @param hints    asked for one at a time: the idea, then a nudge, then the answer
 	 * @param hold     seconds the check must hold without a break before it counts
 	 * @param kit      the blocks and tools handed out for it, before any spares
@@ -67,19 +68,19 @@ final class Puzzles {
 	 *                 put back. It works from what stands in the room, so it goes on after a restart
 	 * @param settles  the most seconds the answer takes to come true, for the tests to wait
 	 */
-	record Puzzle(String name, String task, List<String> hints, int hold, Kit kit, Build build, Answer answer,
+	record Puzzle(String name, String goal, String task, List<String> hints, int hold, Kit kit, Build build, Answer answer,
 			@Nullable Answer nearMiss, Check solved, @Nullable String needs, Build tend, int settles) {
-		Puzzle(String name, String task, List<String> hints, int hold, Kit kit, Build build, Answer answer,
+		Puzzle(String name, String goal, String task, List<String> hints, int hold, Kit kit, Build build, Answer answer,
 				@Nullable Answer nearMiss, Check solved, @Nullable String needs) {
-			this(name, task, hints, hold, kit, build, answer, nearMiss, solved, needs, room -> {}, 3);
+			this(name, goal, task, hints, hold, kit, build, answer, nearMiss, solved, needs, room -> {}, 3);
 		}
 
 		Puzzle tended(Build tend) {
-			return new Puzzle(name, task, hints, hold, kit, build, answer, nearMiss, solved, needs, tend, settles);
+			return new Puzzle(name, goal, task, hints, hold, kit, build, answer, nearMiss, solved, needs, tend, settles);
 		}
 
 		Puzzle settling(int seconds) {
-			return new Puzzle(name, task, hints, hold, kit, build, answer, nearMiss, solved, needs, tend, seconds);
+			return new Puzzle(name, goal, task, hints, hold, kit, build, answer, nearMiss, solved, needs, tend, seconds);
 		}
 	}
 
@@ -88,6 +89,7 @@ final class Puzzles {
 
 	static final List<Puzzle> ALL = List.of(
 		new Puzzle("First wire",
+			"Join the lever to the lamp",
 			"The lever and the lamp have a gap between them. Fill it with copper, then flip the lever.",
 			List.of(
 				"Copper blocks carry a signal like redstone dust does, from block to block, as long as they touch.",
@@ -109,6 +111,7 @@ final class Puzzles {
 			room -> room.lit(8, 0, 3), null),
 
 		new Puzzle("The iron door",
+			"Open the iron door with the lever",
 			"An iron door won't open for a hand, only for a signal. Wire the lever to it and open it.",
 			List.of(
 				"A copper line can turn corners. It only has to touch the door at the end.",
@@ -131,6 +134,7 @@ final class Puzzles {
 			room -> room.open(8, 0, 2), null),
 
 		new Puzzle("Up the wall",
+			"Light the lamp on top of the wall",
 			"The lamp sits on top of the wall, three blocks up. Redstone dust can't climb a wall, but copper can.",
 			List.of(
 				"Copper carries a signal up as easily as along the floor. Stack it.",
@@ -155,6 +159,7 @@ final class Puzzles {
 			room -> room.lit(5, 3, 0), null),
 
 		new Puzzle("Ring the bell",
+			"Ring the bell with the button",
 			"Press the button and ring the bell. The button is on a pillar, and the bell is across the room.",
 			List.of(
 				"A button powers the block it's pressed into, and that block hands the signal to copper touching it.",
@@ -179,6 +184,7 @@ final class Puzzles {
 			room -> room.ringing(8, 2), null),
 
 		new Puzzle("Weathered",
+			"Get enough signal to the lamp",
 			"Most of your copper is weathered, and weathered copper eats the signal as it goes. Get enough of it to the lamp.",
 			List.of(
 				"A lever gives a signal of 15. Fresh copper passes it on whole, but each weathered block takes 2.",
@@ -202,6 +208,7 @@ final class Puzzles {
 			room -> room.lit(Room.WIDTH - 1, 0, 3), null),
 
 		new Puzzle("Scrape it",
+			"Light the lamp down the old line",
 			"This old line is fully oxidized, and it eats the whole signal before the lamp. You can't break it, but you have an axe.",
 			List.of(
 				"Oxidized copper takes 3 a block. Six of them take 18, and the lever only gives 15.",
@@ -224,6 +231,7 @@ final class Puzzles {
 			room -> room.lit(9, 0, 3), null),
 
 		new Puzzle("Over the top",
+			"Light the lamp behind the glass",
 			"The lamp is behind a glass wall, and nothing gets through glass. Go over it. Your copper is oxidized, but you have two blocks of gold.",
 			List.of(
 				"Gold never weathers, so it carries a signal and loses nothing. Oxidized copper loses 3 a block.",
@@ -247,6 +255,7 @@ final class Puzzles {
 			room -> room.lit(5, 0, 2), null),
 
 		new Puzzle("The loft door",
+			"Open the iron door up on the ledge",
 			"The iron door is up on the ledge. Wire the lever to it with what you have: three blocks of gold, five of old oxidized copper, and an axe.",
 			List.of(
 				"It's eight blocks from the lever to the door at the least: along the floor, up the face of the ledge, and onto it in front of the door.",
@@ -273,6 +282,7 @@ final class Puzzles {
 			room -> room.open(5, 3, 0), null),
 
 		new Puzzle("The kick",
+			"Light the bulb with the button",
 			"The line to the bulb eats 18, more than any button gives. Wrap the iron in copper, then press the button.",
 			List.of(
 				"Copper wrapped round iron is a coil, and a coil fights change: when its feed lets go, it kicks back harder than redstone ever could, one past 15 for each turn of copper.",
@@ -298,6 +308,7 @@ final class Puzzles {
 			room -> room.bulbLit(10, 0, 4), null),
 
 		new Puzzle("Step it up",
+			"Light the bulb up on the ledge",
 			"The coil at the bottom is fed by the lever, and the line to the bulb on the ledge eats 17. Wrap the iron above the bare block in a second coil, then flip the lever on.",
 			List.of(
 				"Two coils on one column of iron are a transformer: a change in one crosses to the other, and more turns on the far side step it up past anything redstone makes.",
@@ -324,6 +335,7 @@ final class Puzzles {
 			room -> room.bulbLit(10, 2, 4), null),
 
 		new Puzzle("Only for you",
+			"Make the door open when you stand there",
 			"This door should open for a person and nothing else. Put the player detector on the step, wire it to the door, and stand on it.",
 			List.of(
 				"A player detector gives a signal only while a player stands on it, and powers the block under it too.",
@@ -352,6 +364,7 @@ final class Puzzles {
 		// --- Storing it: capacitors and quartz ---
 
 		new Puzzle("Hold that light",
+			"Keep the lamp lit after you let go",
 			"One press of the button, and the lamp has to stay lit for five seconds after the button has let go.",
 			List.of(
 				"Two copper blocks with one block of wool between them are a capacitor. It fills while it's fed, and gives it back slowly.",
@@ -375,6 +388,7 @@ final class Puzzles {
 			room -> room.lit(7, 0, 3) && !room.powered(3, 0, 4), null),
 
 		new Puzzle("The mill",
+			"Keep the lamp lit while the lever rests",
 			"The mill works this lever: six seconds on, six seconds off, over and over. Keep the lamp lit right through, for a whole turn of the wheel.",
 			List.of(
 				"What you put between a capacitor's plates decides how much it holds. Wool holds least. Glazed terracotta holds eight times as much.",
@@ -399,6 +413,7 @@ final class Puzzles {
 			.tended(room -> room.work(1, 3, milling(room))).settling(30),
 
 		new Puzzle("The doormat",
+			"Ring the bell by stepping on the mark",
 			"No button here, only a pale mark in the floor. Make the bell ring when somebody steps there.",
 			List.of(
 				"Quartz squeezed underfoot gives a kick of electricity to the copper touching it. It isn't a wire, though, and carries nothing itself.",
@@ -421,6 +436,7 @@ final class Puzzles {
 			room -> room.is(2, 0, 5, Blocks.QUARTZ_BLOCK) && room.ringing(8, 3), null),
 
 		new Puzzle("Every second",
+			"Make the bell keep ringing by itself",
 			"The redstone block is always on, so a bell wired to it rings once and that's that. Make it keep ringing, with nobody touching anything.",
 			List.of(
 				"A bell rings as its signal arrives, not while it lasts. It has to come and go, again and again.",
@@ -439,6 +455,7 @@ final class Puzzles {
 			room -> room.tolling(8, 0, 3), null),
 
 		new Puzzle("The porch light",
+			"Step on, walk off, and leave it lit",
 			"Step on the mark and walk away, and the porch lamp should stay on behind you for five seconds.",
 			List.of(
 				"You know both halves: quartz makes a pulse underfoot, and a capacitor keeps what it's given.",
@@ -463,6 +480,7 @@ final class Puzzles {
 		// --- Water, and what is in it ---
 
 		new Puzzle("Mind the gap",
+			"Light the lamp across the trough",
 			"The power is already on, but there's a trough four blocks long between it and the lamp. You have one block of copper and a bucket of water.",
 			List.of(
 				"Water carries a signal too, just not very well.",
@@ -486,6 +504,7 @@ final class Puzzles {
 			.tended(Room::refill),
 
 		new Puzzle("Sulfur water",
+			"Light the lamp across the full trough",
 			"This trough is full, but it's five blocks long, and fresh water eats the whole signal before the lamp. You have three blocks of potent sulfur.",
 			List.of(
 				"It's what is dissolved in water that carries a signal. Water touching potent sulfur turns to acid, and acid carries it far better.",
@@ -513,6 +532,7 @@ final class Puzzles {
 			.tended(room -> room.spring(3, 7, 0, 3)),
 
 		new Puzzle("The first battery",
+			"Light the lamp from the pot of water",
 			"No lever and no redstone, just a pot of sulfur water with copper in one side of it. Light the lamp from that.",
 			List.of(
 				"Two different metals in the same acid make a current. The copper is in it already.",
@@ -546,6 +566,7 @@ final class Puzzles {
 		// --- Heat and cold ---
 
 		new Puzzle("Chill the line",
+			"Light the lamp down the weathered line",
 			"The far end of this line is weathered and takes 20, more than the lever has. No axe this time, only a block of blue ice.",
 			List.of(
 				"Cold metal is a better conductor. A freezing copper block costs the signal 1 less, but new copper costs nothing already and gains nothing.",
@@ -572,6 +593,7 @@ final class Puzzles {
 			room -> room.lit(7, 0, 2), null),
 
 		new Puzzle("Thaw",
+			"Melt the ice, then light the lamp",
 			"There's a block of ice in the middle of the line, walled in where you can't get at it. The iron beside it touches it, and there's magma in the corner.",
 			List.of(
 				"Ice carries nothing, but water does. Melt it and the line closes itself.",
@@ -605,6 +627,7 @@ final class Puzzles {
 			.tended(room -> room.feelHeat(5, 0, 2)),
 
 		new Puzzle("No lever",
+			"Light the lamp from the magma and ice",
 			"No lever, no button, no battery. There's magma in one post and blue ice in the other, and that's enough to light the lamp.",
 			List.of(
 				"Where copper meets iron at one heat, and meets it again at another, the difference makes a signal.",
@@ -627,6 +650,7 @@ final class Puzzles {
 			room -> room.lit(2, 0, 3), null),
 
 		new Puzzle("Light the brazier",
+			"Light the coal, but not the wool",
 			"Set the coal alight with nothing but hot copper from the lava. There's a bale of wool in the way, and it had better not catch. Hot copper burns feet too, so sneak over it or go round.",
 			List.of(
 				"Hot metal sets fire to what it touches: coal, and wool just as well.",
@@ -658,6 +682,7 @@ final class Puzzles {
 		// --- Light, and how much of it ---
 
 		new Puzzle("Make a light",
+			"Build a lamp and light it",
 			"The stores are out of lamps. You have a stalk of charred bamboo and five blocks of glass, so make one.",
 			List.of(
 				"Carbon glows when a signal runs through it, as long as no air gets to it.",
@@ -681,6 +706,7 @@ final class Puzzles {
 			Room::glowing, null),
 
 		new Puzzle("Not too bright",
+			"Match the lamp by the east wall",
 			"The lamp by the east wall is just right. Make yours glow exactly as bright, no more and no less. The redstone dust along the back is a gauge: it should light as far as the post. There are four gaps to fill, and you have five blocks.",
 			List.of(
 				"This lamp glows as brightly as the signal it gets. Each stage of weathering costs the signal 1 more: fresh takes nothing, then 1, 2 and 3.",
@@ -719,6 +745,7 @@ final class Puzzles {
 			room -> room.glow(3, 1, 3) == 5 && room.glow(9, 1, 6) == 5, null),
 
 		new Puzzle("The gate",
+			"Light the lamp past the quartz pillar",
 			"There's a quartz pillar in this line, and nothing gets past it. Two copper blocks aren't enough to go round it, but they're enough to open it.",
 			List.of(
 				"A quartz pillar lying in a line is a gate. A signal at its side decides how much goes through from end to end.",
@@ -745,6 +772,7 @@ final class Puzzles {
 		// --- High voltage and lightning ---
 
 		new Puzzle("The booster",
+			"Get the coil's kick to the bulb",
 			"Somebody put a repeater in this line to boost it, and now the coil's kick never reaches the bulb. The kick is 19 and the line takes 18, so it ought to. Fix it, then press the button.",
 			List.of(
 				"Copper can carry up to 31, but redstone knows nothing past 15. Whatever goes through a repeater comes out as 15 at the most.",
@@ -773,6 +801,7 @@ final class Puzzles {
 			room -> room.bulbLit(10, 0, 3), null),
 
 		new Puzzle("The electric fence",
+			"Make the bell ring once a second",
 			"Make the fence bite once a second by itself. It takes 15 to get round it, so when the bell at the far end keeps ringing you have more than redstone on the wire. The frog will tell you as well. It doesn't mind, frogs never get hurt by it.",
 			List.of(
 				"A real fence isn't live all the time. It's a coil, switched on and off, and each time it's cut off it kicks.",
@@ -805,6 +834,7 @@ final class Puzzles {
 			.settling(5),
 
 		new Puzzle("Down to earth",
+			"Save the chain from the lightning",
 			"There's a storm right overhead, and the lever calls it down on the rod. Each strike blows the iron chain and puts the lamp out. Give the lightning a better way to go, then call it down.",
 			List.of(
 				"Lightning wants the earth, and mud is earth. If the line gets there, the strike goes with it and leaves everything else alone.",
@@ -844,6 +874,7 @@ final class Puzzles {
 			}).settling(5),
 
 		new Puzzle("Jump start",
+			"Bring the lightning to the golem",
 			"This golem has rusted solid, and only lightning will shift it. The lever calls the storm down on the rod. Bring the strike to the golem, and don't stand on the copper.",
 			List.of(
 				"This time you want it to arc. A strike with nowhere else to go jolts everything its line touches, and knocks the rust off a golem.",
@@ -870,6 +901,7 @@ final class Puzzles {
 		// --- Levels round another mod's block, last, so adding or removing the mod moves no other level's number ---
 
 		new Puzzle("The ice box",
+			"Bring the cold to the ice box",
 			"The ice box is empty of ice, and the only blue ice is across the room. Bring the cold to it. No lever, nothing to switch on: it's cold you're carrying, not a signal.",
 			List.of(
 				"Cold runs along metal just as heat does. Any cold metal against the box will keep it.",

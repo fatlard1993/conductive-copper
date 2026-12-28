@@ -26,6 +26,17 @@ class PuzzleHintsTest {
 		}
 	}
 
+	/** The goal stays in the corner of the screen the whole level, on a narrow board. */
+	@Test
+	void everyGoalFitsTheCorner() {
+		for (Puzzles.Puzzle puzzle : Puzzles.ALL) {
+			assertFalse(puzzle.goal().isBlank(), puzzle.name() + " has no goal for the corner");
+			assertFalse(puzzle.goal().endsWith("."), puzzle.name() + ": its goal gets its full stop with the rest of the line");
+			String line = puzzle.goal() + CircuitPuzzles.HELP;
+			assertTrue(line.length() <= CircuitPuzzles.HINT_LENGTH, puzzle.name() + ": " + line.length() + " characters: " + line);
+		}
+	}
+
 	/** "Only for you" was the last level when it was made, and a player's progress is a count of levels, so it stays the eleventh. */
 	@Test
 	void optionalLevelsComeLast() {
@@ -43,6 +54,7 @@ class PuzzleHintsTest {
 		for (Puzzles.Puzzle puzzle : Puzzles.ALL) {
 			for (String line : puzzle.hints()) plain(puzzle.name(), line);
 			plain(puzzle.name(), puzzle.task());
+			plain(puzzle.name(), puzzle.goal());
 			plain(puzzle.name(), puzzle.name());
 		}
 	}
