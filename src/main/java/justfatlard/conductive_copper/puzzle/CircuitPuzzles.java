@@ -11,18 +11,24 @@ import justfatlard.conductive_copper.ConductiveCopper;
 import justfatlard.pvp_dimensions.api.ArenaGame;
 import justfatlard.pvp_dimensions.api.GameRun;
 import justfatlard.pvp_dimensions.api.Setting;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.BellBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -46,6 +52,8 @@ public final class CircuitPuzzles implements ArenaGame {
 	/** The gallery spot the player is set down on, in the middle of the south side. */
 	private static final int STAND_EAST = 5;
 	private static final int STAND_SOUTH = 7;
+	/** How far past the room a block the player stacked up out of it still counts as the game's. */
+	private static final int OVER_THE_WALLS = 8;
 
 	static final Setting.Toggle SPARES = new Setting.Toggle(ConductiveCopper.MOD_ID + ":spares", "Spare blocks",
 		"Hand out one more of every block a level gives, so a block put in the wrong place is not the end of it", false);
@@ -64,6 +72,19 @@ public final class CircuitPuzzles implements ArenaGame {
 
 	private final Map<String, State> states = new HashMap<>();
 	private @Nullable List<Puzzles.Puzzle> offered;
+
+	public CircuitPuzzles() {
+		PlayerBlockBreakEvents.AFTER.register((level, player, pos, state, blockEntity) -> {
+			if (level instanceof ServerLevel server) handBack(server, player, pos, state);
+		});
+	}
+
+	/** Copper and gold drop only for a pickaxe, and a level hands out no more than it needs: taken up with anything else, a block goes back to whoever broke it. */
+	private void handBack(ServerLevel level, Player player, BlockPos pos, BlockState state) {
+		if (player.isCreative() || player.hasCorrectToolForDrops(state)) return;
+		if (states.values().stream().noneMatch(playing -> playing.room.level() == level && playing.room.box().inflate(OVER_THE_WALLS).contains(Vec3.atCenterOf(pos)))) return;
+		player.getInventory().placeItemBackInInventory(new ItemStack(state.getBlock()), Prediction.SERVER_ONLY);
+	}
 
 	@Override
 	public String id() {

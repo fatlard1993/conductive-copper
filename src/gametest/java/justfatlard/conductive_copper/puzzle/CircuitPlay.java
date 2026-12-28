@@ -17,6 +17,10 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -64,6 +68,9 @@ public final class CircuitPlay implements FabricClientGameTest {
 				room.set(3, 0, 3, Puzzles.fresh());
 				check(!Goals.protectedBlock(arena, room.at(3, 0, 3), player), "copper the player put down cannot be taken back up");
 			});
+			takenUp(server, connection, ItemStack.EMPTY);
+			takenUp(server, connection, new ItemStack(Items.IRON_AXE));
+			takenUp(server, connection, new ItemStack(Items.IRON_PICKAXE));
 			if (Pictures.wanted()) {
 				// The docs' picture: the first level half wired, from the gallery wall, with the lineworker
 				// at the side and the copper still to place in hand. Moved by the server, not by /tp,
@@ -112,6 +119,33 @@ public final class CircuitPlay implements FabricClientGameTest {
 		}
 		context.waitTicks(10);
 		System.out.println("[conductive-copper test] PASSED CircuitPlay");
+	}
+
+	/** A copper block put down and broken as a player breaks one, holding {@code tool}: one comes back, and only one. */
+	private static void takenUp(TestServerContext server, TestServerConnection connection, ItemStack tool) {
+		String with = tool.isEmpty() ? "a bare hand" : tool.getItem().toString();
+		server.runOnServer(s -> {
+			ServerPlayer player = connection.getServerPlayer();
+			Room room = ((CircuitPuzzles) Games.game(CircuitPuzzles.ID)).room(Arenas.of(player).id);
+			int before = copper(room, player);
+			Inventory inventory = player.getInventory();
+			inventory.setSelectedSlot(8);
+			player.setItemInHand(InteractionHand.MAIN_HAND, tool.copy());
+			inventory.getItem(inventory.findSlotMatchingItem(new ItemStack(Puzzles.fresh()))).shrink(1);
+			room.set(3, 0, 3, Puzzles.fresh());
+			check(copper(room, player) == before - 1, "no copper was taken from the player to put down");
+			check(player.gameMode.destroyBlock(room.at(3, 0, 3)), "copper the player put down does not break for " + with);
+			check(room.get(3, 0, 3).isAir(), "copper broken with " + with + " still stands");
+			check(copper(room, player) == before, "of " + before + " copper, " + copper(room, player) + " is left once one is put down and broken with " + with);
+			player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+			inventory.setSelectedSlot(0);
+		});
+	}
+
+	/** Copper on the player and lying loose in the room. */
+	private static int copper(Room room, ServerPlayer player) {
+		return player.getInventory().countItem(Puzzles.fresh().asItem()) + room.level().getEntitiesOfClass(ItemEntity.class, room.box().inflate(2)).stream()
+			.filter(item -> item.getItem().is(Puzzles.fresh().asItem())).mapToInt(item -> item.getItem().getCount()).sum();
 	}
 
 	/** The player stood at one place and looking at another, from eye height. */

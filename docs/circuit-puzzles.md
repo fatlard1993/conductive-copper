@@ -8,7 +8,7 @@ With [PvP Dimensions](https://github.com/fatlard1993/pvp-dimensions) on the serv
 
 **Lineworker Tamsin** stands at the side of the room, says what the level wants, and clicked again gives hints one at a time: the idea, then a nudge, then the answer. She can start the level over, take you to any level you've solved or the one after, and send you on once it's done.
 
-You build by hand. Each level hands you exactly the blocks it needs, and an iron pickaxe to take back any you put in the wrong place. The room itself, and everything the level built in it, can't be broken. A bell has to be rung by your circuit, not your hand. A level counts once what it asks for has held for a couple of seconds; a bell, once it rings.
+You build by hand. Each level hands you exactly the blocks it needs, and an iron pickaxe to take back any you put in the wrong place. Break one of yours with anything else, or with your bare hand, and it comes straight back to you. The room itself, and everything the level built in it, can't be broken. A bell has to be rung by your circuit, not your hand. A level counts once what it asks for has held for a couple of seconds; a bell, once it rings.
 
 | Level | The job | What it teaches |
 |---|---|---|
