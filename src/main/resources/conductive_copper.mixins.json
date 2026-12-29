@@ -16,7 +16,8 @@
     "WeatherMixin",
     "WarmFloorMixin",
     "LightningRodMixin",
-    "QuartzStepMixin"
+    "QuartzStepMixin",
+    "QuartzStirredMixin"
   ],
   "injectors": {
     "defaultRequire": 1

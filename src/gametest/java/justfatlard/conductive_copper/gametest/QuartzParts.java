@@ -1,6 +1,7 @@
 package justfatlard.conductive_copper.gametest;
 
 import justfatlard.conductive_copper.Pulses;
+import justfatlard.conductive_copper.Quartz;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection;
@@ -126,8 +127,49 @@ public final class QuartzParts implements FabricClientGameTest {
 			int heard = server.computeOnServer(s -> ((net.minecraft.world.level.block.entity.SculkSensorBlockEntity)
 				s.overworld().getBlockEntity(sensor)).getLastVibrationFrequency());
 			check(heard == fed, "a clock fed " + fed + " was heard by a sculk sensor at frequency " + heard);
+
+			// A geode's worth nothing feeds costs next to nothing, and one of them fed later still rings.
+			BlockPos corner = origin.south(40).above(2);
+			server.runOnServer(s -> {
+				for (BlockPos at : BlockPos.betweenClosed(corner, corner.offset(15, 15, 15))) s.overworld().setBlock(at, Blocks.AMETHYST_BLOCK.defaultBlockState(), 2);
+			});
+			context.waitTicks(2 * Quartz.BEAT);
+			long spent = 0;
+			for (int t = 0; t < Quartz.BEAT; t++) {
+				context.waitTicks(1);
+				spent += server.computeOnServer(s -> {
+					long from = System.nanoTime();
+					Quartz.tick(s.overworld());
+					return System.nanoTime() - from;
+				});
+			}
+			long all = server.computeOnServer(s -> {
+				long from = System.nanoTime();
+				for (BlockPos at : BlockPos.betweenClosed(corner, corner.offset(15, 15, 15))) s.overworld().getBestNeighborSignal(at);
+				return System.nanoTime() - from;
+			});
+			System.out.println("[conductive-copper test] a second beside a geode took " + spent / 1000 + " us, asking all of it " + all / 1000 + " us");
+			check(spent < all / 2, "a second beside a geode nothing feeds took " + spent / 1000 + " us, where asking every block of it takes " + all / 1000);
+
+			BlockPos fedLate = corner.offset(0, 8, 8);
+			server.runOnServer(s -> {
+				s.overworld().setBlockAndUpdate(fedLate.above(), copper);
+				s.overworld().setBlockAndUpdate(fedLate.west(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+			});
+			check(rang(context, server, fedLate.above()), "a geode's block fed after it was placed did not ring within a beat and a half");
+			server.runOnServer(s -> s.overworld().setBlockAndUpdate(fedLate.west(), Blocks.AIR.defaultBlockState()));
+			context.waitTicks(Quartz.BEAT);
+			check(!rang(context, server, fedLate.above()), "a clock whose power was taken away went on ringing");
 		}
 		context.waitTicks(10);
+	}
+
+	private static boolean rang(ClientGameTestContext context, TestServerContext server, BlockPos copper) {
+		for (int t = 0; t < Quartz.BEAT * 3 / 2; t++) {
+			context.waitTicks(1);
+			if (server.computeOnServer(s -> Pulses.at(s.overworld(), copper) > 0)) return true;
+		}
+		return false;
 	}
 
 	private static void check(boolean holds, String otherwise) {
