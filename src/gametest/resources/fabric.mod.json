@@ -18,6 +18,7 @@
 			"justfatlard.conductive_copper.gametest.MetalsAndWater",
 			"justfatlard.conductive_copper.gametest.LiveCopper",
 			"justfatlard.conductive_copper.gametest.HeatCarries",
+			"justfatlard.conductive_copper.gametest.NoWaitForLand",
 			"justfatlard.conductive_copper.gametest.BuiltComponents",
 			"justfatlard.conductive_copper.gametest.ComponentsKeep",
 			"justfatlard.conductive_copper.gametest.Materials",

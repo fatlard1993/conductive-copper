@@ -56,6 +56,7 @@ public final class Shocks {
 
 		int strength = 0;
 		BlockPos feet = entity.blockPosition();
+		if (level.getChunkSource().getChunkNow(feet.getX() >> 4, feet.getZ() >> 4) == null) return;
 		BlockState wet = level.getBlockState(feet);
 		// The gas of a bubble column wraps whoever rides it, all but its lowest block.
 		boolean riding = wet.is(Blocks.BUBBLE_COLUMN) && level.getBlockState(feet.below()).is(Blocks.BUBBLE_COLUMN);

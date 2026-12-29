@@ -44,6 +44,8 @@ public final class StaticCharge {
 
 			if (!player.onGround() || player.isSpectator()) continue;
 			BlockPos on = player.getOnPos();
+			// Somebody fast can be over land still being made, and asking for a block of it holds the server until it is.
+			if (level.getChunkSource().getChunkNow(on.getX() >> 4, on.getZ() >> 4) == null) continue;
 			BlockState under = level.getBlockState(on);
 
 			if (under.is(BlockTags.WOOL_CARPETS)) {

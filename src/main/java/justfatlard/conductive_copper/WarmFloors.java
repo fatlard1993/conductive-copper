@@ -15,7 +15,8 @@ public final class WarmFloors {
 	public static void tick(LivingEntity entity) {
 		if (!(entity.level() instanceof ServerLevel level) || !entity.onGround() || entity.isSpectator()) return;
 		BlockPos on = entity.getOnPos();
-		if (!Heat.carries(level.getBlockState(on))) return;
+		// Asking for a block of land still being made holds the server until it is.
+		if (level.getChunkSource().getChunkNow(on.getX() >> 4, on.getZ() >> 4) == null || !Heat.carries(level.getBlockState(on))) return;
 
 		int temperature = Heat.at(level, on);
 		if (temperature < Heat.WARM) return;
