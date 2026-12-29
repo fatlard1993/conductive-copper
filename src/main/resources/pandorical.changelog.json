@@ -4,6 +4,9 @@
 		"Copper blocks carry redstone, up walls where dust cannot climb. Fresh copper loses nothing, each stage of weathering eats more of the signal, gold never loses any, and iron and water carry it a short way."
 	],
 	"versions": {
+		"1.3.4": [
+			"Amethyst geodes no longer slow the server down: only quartz clocks with power are asked for it every second, not every amethyst block in the world."
+		],
 		"1.3.3": [
 			"In the circuit puzzles, a block you put down comes back to you whatever you break it with, instead of being lost for good without the pickaxe."
 		],
