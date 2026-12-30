@@ -4,6 +4,11 @@
 		"Copper blocks carry redstone, up walls where dust cannot climb. Fresh copper loses nothing, each stage of weathering eats more of the signal, gold never loses any, and iron and water carry it a short way."
 	],
 	"versions": {
+		"1.3.6": [
+			"Twenty new circuit puzzles: capacitors, quartz, water and sulfur, heat and fire, lamps you dim, an electric fence, lightning, and an ice box if Let's Cook is installed.",
+			"In the circuit puzzles, what to do is one short line on your screen, and Lineworker Tamsin only talks when you click her.",
+			"The circuit puzzles tell you what signal is reaching the lamp and count the seconds it has to hold, you can page back through Tamsin's hints, and her list of levels comes in chapters."
+		],
 		"1.3.5": [
 			"Running or flying faster than the land is made no longer stops the server while it catches up."
 		],
