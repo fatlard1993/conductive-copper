@@ -10,6 +10,11 @@
 		"fabric-client-gametest": [
 			"justfatlard.conductive_copper.gametest.SmokeTest",
 			"justfatlard.conductive_copper.gametest.Showcase",
+			"justfatlard.conductive_copper.gametest.FrontPictured",
+			"justfatlard.conductive_copper.gametest.WiresPictured",
+			"justfatlard.conductive_copper.gametest.PartsPictured",
+			"justfatlard.conductive_copper.gametest.LivePictured",
+			"justfatlard.conductive_copper.gametest.MiniaturesPictured",
 			"justfatlard.conductive_copper.gametest.SignalsCarry",
 			"justfatlard.conductive_copper.gametest.NetworkChanges",
 			"justfatlard.conductive_copper.gametest.MixedSlabFaces",
@@ -39,7 +44,8 @@
 			"justfatlard.conductive_copper.gametest.QuartzGate",
 			"justfatlard.conductive_copper.gametest.Bench",
 			"justfatlard.conductive_copper.puzzle.PuzzlesWire",
-			"justfatlard.conductive_copper.puzzle.CircuitPlay"
+			"justfatlard.conductive_copper.puzzle.CircuitPlay",
+			"justfatlard.conductive_copper.puzzle.PuzzlesPictured"
 		]
 	},
 	"depends": {
