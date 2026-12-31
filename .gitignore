@@ -20,3 +20,8 @@ Thumbs.db
 
 # Fabric
 remappedSrc/
+
+# The docs site, built
+
+site/build/
+site/node_modules/

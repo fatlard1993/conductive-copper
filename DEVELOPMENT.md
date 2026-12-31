@@ -29,3 +29,9 @@ Each circuit puzzle's last hint is its answer, and the level carries that answer
 ```
 xvfb-run -a -s "-screen 0 2048x1152x24" ./gradlew runClientGameTest -Ptest.level=full
 ```
+
+## The docs site
+
+`site/` makes https://fatlard1993.github.io/conductive-copper/ out of the README, this file, `docs/` and the pages in `site/pages`. In `site`, `bun install`, `bun test` and `bun run build` make it in `site/build`; a push to main publishes it. A page or picture a link names has to be there, or it does not build.
+
+`site/shots/take` retakes its pictures and the docs', a group at a time, in a copy of the checkout. It says what it needs at the top.

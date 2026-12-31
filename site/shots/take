@@ -1,0 +1,121 @@
+#!/bin/bash
+# Retakes the docs' pictures: take [group...], every group but the last two by default (the names in `tests` below).
+# Those two, readme and first-level, are pictures of tests that check something else: look at one before keeping it,
+# since a passing pig gets into the first and dropped blocks into the second.
+#
+# All of them in one real client, in generated worlds, drawn on a virtual screen, in a copy of this checkout and
+# Pandorical's so nothing here is built or changed but screenshots/ and site/pictures/. Its players and their names are
+# made up. It needs Java 25, xvfb-run, jq, curl and mc-shots, and ten minutes a group. One game at a time, a turn at
+# the suite's lock for each group where there is one: do not wrap it in the lock, which would hold it for them all.
+# SHOTS_WORK names a folder to keep the copies in, with every frame taken and take.log; SHOTS_SCENES takes only the
+# scenes it names, commas between, as each test lists them. SHOTS_CUT takes nothing and cuts the pictures again from the
+# frames already in SHOTS_WORK; SHOTS_COMPILE stops at what compiles.
+set -euo pipefail
+
+here=$(dirname "$(readlink -f "$0")")
+repo=$(readlink -f "$here/../..")
+suite=$(dirname "$repo")
+work=${SHOTS_WORK:-$(mktemp -d)}
+[ -n "${SHOTS_WORK:-}" ] || trap 'command rm -rf "$work"' EXIT
+
+# The game tests that take each group's pictures
+declare -A tests=(
+	[front]=gametest.FrontPictured
+	[wires]=gametest.WiresPictured
+	[parts]=gametest.PartsPictured
+	[live]=gametest.LivePictured
+	[miniatures]=gametest.MiniaturesPictured
+	[puzzles]=puzzle.PuzzlesPictured
+	[readme]=gametest.Showcase
+	[first-level]=puzzle.CircuitPlay
+)
+
+# What each leaves that the docs show, as <where it goes>/<picture>[=<the frame it is>][@<left,top,right,bottom>]
+declare -A pictures=(
+	[front]="site/pictures/one-lever@230,110,1780,980"
+	[wires]="screenshots/how-far-copper-carries@300,85,1620,995 screenshots/gold-coal-and-iron@180,125,1740,955 screenshots/sulfur-water@100,150,1880,1040 screenshots/the-dark-mast@330,60,1590,920 screenshots/block-tip-on-a-line@380,0,1540,870"
+	[parts]="screenshots/diode@180,95,1820,915 screenshots/capacitor@180,155,1820,975 screenshots/coil@180,155,1820,975 screenshots/transformer@180,155,1820,975 screenshots/induction@180,130,1920,1000 screenshots/pressure-sensor@180,95,1820,915 screenshots/quartz-clock@180,95,1820,915 screenshots/filament-lamp@130,60,1910,950 screenshots/arc-lamp=arc-lamp-2@180,135,1820,955 screenshots/galvanic-cell@130,155,1790,985 screenshots/thermocouple@150,200,1890,1070 screenshots/thermostat@180,95,1820,915 screenshots/quartz-gate@180,95,1820,915 screenshots/fuse=fuse-strike-2@130,0,1790,830"
+	[live]="screenshots/a-path-clear-of-snow@330,90,1590,1000 screenshots/a-lift-with-a-lever@200,0,1720,945 screenshots/frog-on-live-copper@60,300,1870,1000 screenshots/bees@130,200,1910,1000"
+	[miniatures]="screenshots/an-insulated-crossover screenshots/inside-four-parts"
+	[puzzles]="screenshots/puzzle-the-loft-door screenshots/puzzle-the-electric-fence screenshots/puzzle-jump-start"
+	[readme]="screenshots/copper-climbs"
+	[first-level]="screenshots/circuit_puzzles@160,220,1760,900"
+)
+
+groups=("$@")
+((${#groups[@]})) || groups=(front wires parts live miniatures puzzles)
+for group in "${groups[@]}"; do
+	[ -n "${tests[$group]:-}" ] || { echo "no group $group: ${!tests[*]}" >&2; exit 2; }
+done
+
+cut() {
+	local group spec path crop frame failed=0
+	for group in "${groups[@]}"; do
+		for spec in ${pictures[$group]}; do
+			path=${spec%@*}
+			crop=${spec#*@}
+			[ "$crop" = "$spec" ] && crop=
+			frame=$(basename "${path#*=}")
+			path=${path%=*}
+			[ -e "$work/shots/$frame.png" ] || { echo "not taken: $path" >&2; failed=1; continue; }
+			mkdir -p "$repo/$(dirname "$path")"
+			cp "$work/shots/$frame.png" "$repo/$path.png"
+			mc-shots "$repo/$path.png" ${crop:+--crop "$crop"}
+		done
+	done
+	return $failed
+}
+
+[ -z "${SHOTS_CUT:-}" ] || { cut; exit; }
+
+copy() {
+	mkdir -p "$work/$2"
+	(cd "$1" && git ls-files -z --cached --others --exclude-standard | xargs -0 sh -c 'for f; do [ -e "$f" ] && printf "%s\0" "$f"; done' _ |
+		tar --null -T - -c) | tar -C "$work/$2" -x
+}
+
+copy "$repo" conductive-copper
+copy "$suite/pandorical" pandorical
+for mod in "$suite"/*/; do
+	mod=$(basename "$mod")
+	[ -e "$work/$mod" ] || ln -s "$suite/$mod" "$work/$mod"
+done
+
+# The ones this one is built or pictured with, from their releases where the suite has not built the version it is at
+mkdir -p "$work/mods" "$work/shots"
+for mod in mixed-slabs minicraft pvp-dimensions player-detector lets-cook block-tip village-quests; do
+	version=$(sed -n 's/^mod_version *= *//p' "$suite/$mod/gradle.properties")
+	id=$(sed -n 's/^mod_id *= *//p' "$suite/$mod/gradle.properties")
+	jar=${id:-$(sed -n 's/^archives_base_name *= *//p' "$suite/$mod/gradle.properties")}-$version.jar
+	if [ ! -e "$suite/$mod/build/libs/$jar" ] && [ ! -e "$work/$mod/build/libs/$jar" ]; then
+		[ ! -L "$work/$mod" ] || rm -f "$work/$mod"
+		mkdir -p "$work/$mod/build/libs"
+		cp "$suite/$mod/gradle.properties" "$work/$mod/"
+		curl -sfL -o "$work/$mod/build/libs/$jar" "https://github.com/fatlard1993/$mod/releases/download/v$version/$jar"
+	fi
+	[ "$mod" != block-tip ] || cp "$work/$mod/build/libs/$jar" "$work/mods/"
+done
+
+manifest=$work/conductive-copper/src/gametest/resources/fabric.mod.json
+cp "$manifest" "$work/manifest.json"
+
+# What does not compile is found before a turn is asked for
+(cd "$work/conductive-copper" && ./gradlew gametestClasses --no-daemon --console=plain) > "$work/compile.log" 2>&1 ||
+	{ grep -E 'error:|went wrong' -A3 "$work/compile.log" | head -40 >&2; exit 1; }
+[ -z "${SHOTS_COMPILE:-}" ] || exit 0
+
+# A turn at the suite's lock for each group, given back after it, since others wait there. The copies are this run's own,
+# so it may go in the second line too, and be stopped there and begun again.
+turn=()
+if command -v mc-suite-lock > /dev/null; then turn=(env "MC_SUITE_USES=$work/pandorical" mc-suite-lock); fi
+failed=0
+for group in "${groups[@]}"; do
+	jq --arg test "justfatlard.conductive_copper.${tests[$group]}" '.entrypoints["fabric-client-gametest"] = [$test]' "$work/manifest.json" > "$manifest"
+	(cd "$work/conductive-copper" && "${turn[@]}" timeout -k 20 15m nice xvfb-run -a -s "-screen 0 2048x1152x24" \
+		./gradlew runClientGameTest -Ppictures -Ptest.level=full -Ptest.heap=2g -Ptest.addMods="$work/mods" --no-daemon --console=plain) || failed=1
+	cp "$work/conductive-copper/build/run/clientGameTest/screenshots/"*.png "$work/shots/" || true
+done > "$work/take.log" 2>&1
+
+cut || failed=1
+((failed == 0)) || grep -E 'AssertionError|error:|Exception|FAILED' "$work/take.log" | head -20 >&2 || true
+exit $failed
