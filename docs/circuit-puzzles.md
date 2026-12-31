@@ -12,6 +12,10 @@ The corner of the screen says what signal is reaching the lamp, bulb or bell. It
 
 You build by hand. Each level hands you the blocks it needs, now and then with one to leave out, and an iron pickaxe to take back any you put in the wrong place. Break one of yours with anything else, or with your bare hand, and it comes straight back to you. The room itself, and everything the level built in it, can't be broken. A bell has to be rung by your circuit, not your hand. A level counts once what it asks for has held for a couple of seconds, or for as long as the lineworker says; a bell, once it rings.
 
+![The room of The loft door as a player finds it: a bare floor with one lever, and an iron door standing up on a high ledge at the back](../screenshots/puzzle-the-loft-door.jpg)
+
+![The room of The electric fence as a player finds it: a block of redstone, an iron block, a frog shut in a glass case on a block of copper, and a fence of green copper bars running round to a bell](../screenshots/puzzle-the-electric-fence.jpg)
+
 | Level | The job | What it teaches |
 |---|---|---|
 | 1. First wire | light a lamp from a lever | copper carries a signal |
@@ -47,6 +51,8 @@ You build by hand. Each level hands you the blocks it needs, now and then with o
 | 31. The ice box | keep a [Let's Cook](https://github.com/fatlard1993/lets-cook) ice box cold with no ice in it | cold runs along metal, only where it's installed |
 
 A server without Player Detector leaves out **Only for you**, and the levels after it are numbered one lower there.
+
+![The room of Jump start as a player finds it: a lightning rod on a copper pillar, a block of mud, a green copper golem standing still, and a lever](../screenshots/puzzle-jump-start.jpg)
 
 Most mistakes can be put right by hand. A bucket fills again if a block pushes its water out, a battery's chain is replaced once it's eaten, burned wool comes back once nothing hot touches it, and a blown chain is hung again. The lightning only comes when you throw its lever, never while anyone stands on copper, and the bolt itself hurts nobody. Hot copper does burn feet, unless you sneak over it.
 

@@ -1,6 +1,6 @@
 # What carries a signal
 
-The copper that carries: full blocks, cut, chiseled, grates, cut copper stairs and slabs, bulbs, bars and chains. Doors and trapdoors do not, and a lightning rod carries only one way, as a diode (see [Built components](components.md)). Waxing does not insulate, it only stops the copper weathering. Gold carries a signal too, and since it never oxidizes it never loses any: the lossless wire.
+The copper that carries: full blocks, cut, chiseled, grates, cut copper stairs and slabs, bulbs, bars and chains. Doors and trapdoors do not, and a lightning rod carries only one way, as a diode (see [Built components](components.md#diode)). Waxing does not insulate, it only stops the copper weathering. Gold carries a signal too, and since it never oxidizes it never loses any: the lossless wire.
 
 Iron carries one as well, but it is a poor conductor and costs as much as fully oxidized copper: iron bars, iron chains and plain rails, good for a short link and no further. Powered, detector and activator rails stay redstone components, reading the line rather than carrying it.
 
@@ -30,6 +30,8 @@ A block a lever, button or repeater powers passes that on to copper beside it, a
 | Mud | 5 |
 | Clay | 6 |
 
+![Four rows of copper on a dark wall, each with a lamp over every block and a block of redstone at its left end. The new copper lights all sixteen of its lamps, the exposed fourteen, the weathered seven and the oxidized four](../screenshots/how-far-copper-carries.jpg)
+
 A dry sponge carries nothing, so drying a wet one in a furnace or the Nether resets a water switch. Mud dried into clay carries less, and fired into terracotta nothing. Mud and clay are bounded like water: a line beside a swamp does not wander through all of it.
 
 ## Examples
@@ -46,7 +48,7 @@ Slabs and stairs conduct only through the faces their copper touches. A bottom s
 
 With [mixed-slabs](https://github.com/fatlard1993/mixed-slabs) installed, a cut copper, gold or iron slab built into a mixed slab still conducts. One copper half is enough; with two, the signal takes the cleaner one, so the block costs what its least oxidized half costs. Copper under stone carries a signal down and sideways, never up through the stone. A lever, button or pressure plate built onto a copper slab powers the copper under it.
 
-With [block-tip](https://github.com/fatlard1993/block-tip) installed, looking at any conductor shows the strength it is carrying right now, first, then what it costs a signal crossing it.
+With [block-tip](https://github.com/fatlard1993/block-tip) installed, looking at any conductor shows the strength it is carrying right now, and what it costs a signal crossing it where the card has room for both.
 
 ## Limits
 
