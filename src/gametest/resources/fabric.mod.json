@@ -8,6 +8,7 @@
 	"environment": "*",
 	"entrypoints": {
 		"fabric-client-gametest": [
+			"justfatlard.conductive_copper.gametest.HeatWakesOnce",
 			"justfatlard.conductive_copper.gametest.SmokeTest",
 			"justfatlard.conductive_copper.gametest.Showcase",
 			"justfatlard.conductive_copper.gametest.FrontPictured",

@@ -620,7 +620,43 @@ public class ConductiveCopper implements ModInitializer {
      * @param fromDirection the querying neighbour's side, skipped at the start block; null skips nothing
      * @param enough the strongest signal worth looking for: the walk stops on finding it
      */
+    /**
+     * From a block a signal of this strength reaches, every block of the line it must reach too, and at
+     * least how strongly: what one walk found, told to the rest of the line instead of walked for again.
+     */
+    static void spread(Level world, BlockPos from, int signal, Set<BlockPos> line, Map<BlockPos, Integer> known) {
+        ArrayDeque<BlockPos> toVisit = new ArrayDeque<>();
+        known.put(from, signal);
+        toVisit.add(from);
+        while (!toVisit.isEmpty()) {
+            BlockPos current = toVisit.poll();
+            if (Coils.of(world, current) != null) continue;
+            BlockState state = world.getBlockState(current);
+            for (Direction dir : Direction.values()) {
+                BlockPos next = current.relative(dir);
+                if (!line.contains(next) || !isConductor(state, dir) || Coils.of(world, next) != null) continue;
+                BlockState nextState = world.getBlockState(next);
+                // The next block reads this one, so it is asked from its side.
+                if (!isConductor(nextState, dir.getOpposite()) || !touches(nextState, state, dir.getOpposite())
+                    || !diodeAllows(nextState, state, dir.getOpposite())) continue;
+                int crossing = getResistance(world, next, nextState);
+                int reaches = crossing == Integer.MAX_VALUE ? 0 : known.get(current) - crossing;
+                if (reaches <= known.getOrDefault(next, 0)) continue;
+                known.put(next, reaches);
+                toVisit.add(next);
+            }
+        }
+    }
+
+    private static long signalWalks;
+
+    /** How many times a line has been walked for its signal since the game began: what this mod costs a tick. */
+    public static long signalWalks() {
+        return signalWalks;
+    }
+
     private static int walk(Level world, BlockPos copperPos, Direction fromDirection, int enough) {
+        signalWalks++;
         // The strongest any source can be right now, past which a path's cost leaves it nothing.
         // Apart from enough: redstone stops at 15, but a spike of 31 twenty blocks off still reaches it with 11.
         int strongest = Overdrive.ceiling(world);

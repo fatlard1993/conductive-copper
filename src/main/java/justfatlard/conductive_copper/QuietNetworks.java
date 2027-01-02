@@ -5,6 +5,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 import java.util.HashSet;
 import java.util.Map;
@@ -49,6 +50,13 @@ public final class QuietNetworks {
         if (isSource(state)) return true;
         if (!state.isRedstoneConductor(world, pos)) return false;
         return !ConductiveCopper.loadedAround(world, pos) || world.getDirectSignalTo(pos) > 0;
+    }
+
+    /** Whether a block that {@link #feeds} copper lying against it in this direction gives it anything as it stands now. */
+    static boolean gives(Level world, BlockPos pos, BlockState state, Direction dir) {
+        if (state.is(Blocks.REDSTONE_WIRE)) return state.getValue(BlockStateProperties.POWER) > 0;
+        if (state.getSignal(world, pos, dir) > 0 || state.getDirectSignal(world, pos, dir) > 0) return true;
+        return state.isRedstoneConductor(world, pos) && (!ConductiveCopper.loadedAround(world, pos) || world.getDirectSignalTo(pos) > 0);
     }
 
     /** Whether an update at this conductor can be let pass: its network is quiet and nothing beside it powers it. */

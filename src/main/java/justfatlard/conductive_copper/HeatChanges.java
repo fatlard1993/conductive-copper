@@ -39,12 +39,13 @@ public final class HeatChanges {
 		}
 	}
 
-	public static void tick(ServerLevel level) {
+	/** @return how many walks it took to tell every line of them */
+	public static int tick(ServerLevel level) {
 		List<BlockPos> changed;
 		synchronized (CHANGED) {
 			changed = CHANGED.remove(level);
 		}
-		if (changed == null) return;
+		if (changed == null) return 0;
 
 		Heat.forgetCached();
 		Set<BlockPos> metal = new HashSet<>(), woken = new HashSet<>();
@@ -64,28 +65,14 @@ public final class HeatChanges {
 			}
 		}
 
+		// Once, before any is walked: a line found quiet on the way stays known so for the rest of it.
+		QuietNetworks.forget(level);
+		int walks = 0;
 		for (BlockPos pos : metal) {
 			if (woken.contains(pos) || !ConductiveCopper.isConductor(level.getBlockState(pos))) continue;
-			markLine(level, pos, woken);
-			QuietNetworks.forget(level);
-			NetworkWake.wake(level, pos);
+			woken.addAll(NetworkWake.wake(level, pos));
+			walks++;
 		}
-	}
-
-	/** Every signal conductor joined to this one, so one wake serves the whole line. */
-	private static void markLine(ServerLevel level, BlockPos start, Set<BlockPos> woken) {
-		ArrayDeque<BlockPos> frontier = new ArrayDeque<>();
-		woken.add(start);
-		frontier.add(start);
-		while (!frontier.isEmpty() && woken.size() < MAX_REACH) {
-			BlockPos node = frontier.poll();
-			for (Direction dir : Direction.values()) {
-				BlockPos next = node.relative(dir);
-				if (woken.contains(next) || !ConductiveCopper.loaded(level, next)) continue;
-				if (!ConductiveCopper.isConductor(level.getBlockState(next))) continue;
-				woken.add(next);
-				frontier.add(next);
-			}
-		}
+		return walks;
 	}
 }
